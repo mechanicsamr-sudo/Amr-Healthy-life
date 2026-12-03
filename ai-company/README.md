@@ -32,6 +32,19 @@ COOKIE_SECURE=false npx next start -p 3100 -H 0.0.0.0     # Windows PowerShell: 
 
 Find the computer's LAN IP (`ipconfig` on Windows → "IPv4 Address", e.g. 192.168.1.20) and open `http://192.168.1.20:3100` on the phone. Allow Node.js through the Windows firewall when asked. `COOKIE_SECURE=false` is only for plain-http access inside your own network; for access from anywhere, deploy behind HTTPS (Roadmap Phase 5) and leave it unset.
 
+### Deploy on Vercel (open it from anywhere, install on your phone)
+
+1. Vercel → **Add New → Project** → import the GitHub repository.
+2. **Root Directory:** `ai-company` (framework is detected as Next.js).
+3. **Environment variable** `APP_ENCRYPTION_KEY` (mark as *Sensitive*) — generate it on your PC, e.g. in PowerShell:
+   `$b=New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)`
+   Keep a copy: without it, saved integration credentials cannot be decrypted.
+4. Project → **Storage** → create a **Postgres** database (e.g. Neon) and connect it to the project; it must provide `DATABASE_URL`.
+5. **Deployments → Redeploy.** Migrations and seed data run automatically on first start (guarded by a Postgres advisory lock).
+6. Open the `https://…vercel.app` URL, create the CEO account, then on the phone: **Add to Home screen**.
+
+Notes: on Vercel the embedded database is disabled (no writable disk) — `DATABASE_URL` is required. The rate limiter is per-instance in Phase 1. Check Vercel's plan terms for commercial use.
+
 ### Production
 
 ```bash

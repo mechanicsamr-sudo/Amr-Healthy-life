@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   // PGlite ships WASM + data files; keep it (and pg) out of the server bundle.
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   poweredByHeader: false,
+  // SQL migrations are read from ./drizzle at runtime: ship them with every server function (Vercel).
+  outputFileTracingIncludes: { "/**/*": ["./drizzle/**/*"] },
   // Allow opening the dev server from a phone/tablet on the same Wi-Fi
   // (http://<computer-LAN-IP>:3100). Private LAN ranges only; add others via DEV_ORIGINS.
   allowedDevOrigins: [
