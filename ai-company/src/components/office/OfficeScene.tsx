@@ -1,5 +1,6 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Html, OrbitControls } from "@react-three/drei";
 import { useMemo, useRef, useState, useEffect } from "react";
@@ -32,6 +33,9 @@ const LOUNGE = { x: 22, z: 6 };
 const STATUS_HEX: Record<string, string> = { working: "#34d399", idle: "#94a3b8", in_meeting: "#a78bfa", offline: "#475569" };
 
 /* ── Layout helpers ─────────────────────────────────────────────────── */
+
+/** Phone-sized screens: hide room labels and show employee name tags only on tap, so labels do not pile up. */
+const CompactCtx = createContext(false);
 
 function seatFor(id: string) {
   const d = AGENTS.find((a) => a.id === id)!.desk;
@@ -129,6 +133,7 @@ function Desk({ x, z, color, active, big = false }: { x: number; z: number; colo
 function Zone({ id, name, color, zone, working, total, onFocus }: { id: string; name: string; color: string; zone: { x: number; z: number; w: number; d: number }; working: number; total: number; onFocus: () => void }) {
   const wallMat = useMemo(() => new THREE.MeshStandardMaterial({ color, transparent: true, opacity: 0.35, roughness: 0.3 }), [color]);
   const h = 0.55;
+  const compact = useContext(CompactCtx);
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[zone.x, 0.012, zone.z]} receiveShadow>
@@ -145,7 +150,7 @@ function Zone({ id, name, color, zone, working, total, onFocus }: { id: string; 
       <mesh position={[zone.x + zone.w / 2, h / 2, zone.z]} material={wallMat}>
         <boxGeometry args={[0.08, h, zone.d]} />
       </mesh>
-      <Html position={[zone.x, 1.9, zone.z - zone.d / 2]} center distanceFactor={26} zIndexRange={[10, 0]}>
+      {!compact && <Html position={[zone.x, 1.9, zone.z - zone.d / 2]} center distanceFactor={26} zIndexRange={[10, 0]}>
         <button
           onClick={onFocus}
           className="pointer-events-auto whitespace-nowrap rounded-full border px-3 py-1 text-[13px] font-semibold text-white shadow-lg backdrop-blur"
@@ -154,7 +159,7 @@ function Zone({ id, name, color, zone, working, total, onFocus }: { id: string; 
         >
           {name} <span className="font-normal text-white/70">· {working}/{total} active</span>
         </button>
-      </Html>
+      </Html>}
     </group>
   );
 }
@@ -205,6 +210,7 @@ function CeoOffice() {
 function MeetingRoom({ active, onFocus }: { active: boolean; onFocus: () => void }) {
   const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#c4b5fd", transparent: true, opacity: 0.14, roughness: 0.05 }), []);
   const { x, z, w, d } = MEETING_ROOM;
+  const compact = useContext(CompactCtx);
   return (
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[x, 0.012, z]}>
@@ -230,16 +236,17 @@ function MeetingRoom({ active, onFocus }: { active: boolean; onFocus: () => void
         <boxGeometry args={[3, 1.6, 0.06]} />
         <meshStandardMaterial color="#020617" emissive={active ? "#7c3aed" : "#1e1b4b"} emissiveIntensity={active ? 0.6 : 0.2} />
       </mesh>
-      <Html position={[x, 2.6, z - d / 2]} center distanceFactor={24}>
+      {!compact && <Html position={[x, 2.6, z - d / 2]} center distanceFactor={24}>
         <button onClick={onFocus} className="pointer-events-auto whitespace-nowrap rounded-full border border-violet-400/60 bg-violet-500/30 px-3 py-1 text-[13px] font-semibold text-white shadow-lg backdrop-blur">
           Meeting Room {active ? "· in session" : ""}
         </button>
-      </Html>
+      </Html>}
     </group>
   );
 }
 
 function Lounge() {
+  const compact = useContext(CompactCtx);
   return (
     <group position={[LOUNGE.x, 0, LOUNGE.z]}>
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.011, 0]}>
@@ -258,9 +265,11 @@ function Lounge() {
         <boxGeometry args={[1.2, 1.2, 0.6]} />
         <meshStandardMaterial color="#292524" />
       </mesh>
-      <Html position={[0, 1.4, -2.6]} center distanceFactor={24}>
-        <div className="whitespace-nowrap rounded-full border border-orange-400/50 bg-orange-500/20 px-3 py-1 text-[12px] font-semibold text-orange-100">☕ Lounge</div>
-      </Html>
+      {!compact && (
+        <Html position={[0, 1.4, -2.6]} center distanceFactor={24}>
+          <div className="whitespace-nowrap rounded-full border border-orange-400/50 bg-orange-500/20 px-3 py-1 text-[12px] font-semibold text-orange-100">☕ Lounge</div>
+        </Html>
+      )}
     </group>
   );
 }
@@ -285,6 +294,7 @@ function Avatar3D({
   const pos = useRef(seatFor(agent.id).clone());
   const moving = useRef(false);
   const color = agent.avatarColor;
+  const compact = useContext(CompactCtx);
 
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
@@ -378,7 +388,7 @@ function Avatar3D({
           <meshBasicMaterial color={STATUS_HEX[agent.status] ?? "#94a3b8"} />
         </mesh>
       </group>
-      <Html position={[0, 2.35, 0]} center distanceFactor={17} zIndexRange={[20, 10]}>
+      {(!compact || selected || hover || inMeetingCall) && <Html position={[0, 2.35, 0]} center distanceFactor={17} zIndexRange={[20, 10]}>
         <div className="pointer-events-none flex flex-col items-center gap-1">
           {(selected || hover) && agent.currentActivity && (
             <div className="max-w-[220px] rounded-lg border border-white/15 bg-ink-950/90 px-2.5 py-1.5 text-center text-[11px] leading-snug text-slate-200 shadow-xl">
@@ -390,7 +400,7 @@ function Avatar3D({
             {agent.name.split(" ")[0]} <span className="font-normal opacity-70">· {agent.title.split(" /")[0].replace(" Manager", " Mgr")}</span>
           </div>
         </div>
-      </Html>
+      </Html>}
     </group>
   );
 }
@@ -417,7 +427,7 @@ function CameraRig({ focus }: { focus: Focus }) {
 /* ── Scene ──────────────────────────────────────────────────────────── */
 
 export default function OfficeScene({
-  agents, selectedId, onSelect, focus, setFocus, meetingCall,
+  agents, selectedId, onSelect, focus, setFocus, meetingCall, compact = false,
 }: {
   agents: OfficeAgent[];
   selectedId: string | null;
@@ -425,6 +435,7 @@ export default function OfficeScene({
   focus: Focus;
   setFocus: (f: Omit<Focus, "key">) => void;
   meetingCall: string[];
+  compact?: boolean;
 }) {
   const inMeeting = agents.filter((a) => a.status === "in_meeting");
   const idle = agents.filter((a) => a.status === "idle");
@@ -436,6 +447,7 @@ export default function OfficeScene({
       onPointerMissed={() => onSelect(null)}
       gl={{ antialias: true, preserveDrawingBuffer: true }}
     >
+      <CompactCtx.Provider value={compact}>
       <color attach="background" args={["#060a13"]} />
       <fog attach="fog" args={["#060a13", 45, 110]} />
       <hemisphereLight args={["#dbeafe", "#0f172a", 0.75]} />
@@ -467,9 +479,11 @@ export default function OfficeScene({
         <boxGeometry args={[0.2, 2.8, FLOOR.d]} />
         <meshStandardMaterial color="#273248" />
       </mesh>
-      <Html position={[FLOOR.cx, 2.4, FLOOR.cz - FLOOR.d / 2 + 0.2]} center distanceFactor={34}>
-        <div className="whitespace-nowrap text-[22px] font-black tracking-[0.3em] text-white/25">AI COMPANY HQ</div>
-      </Html>
+      {!compact && (
+        <Html position={[FLOOR.cx, 2.4, FLOOR.cz - FLOOR.d / 2 + 0.2]} center distanceFactor={34}>
+          <div className="whitespace-nowrap text-[22px] font-black tracking-[0.3em] text-white/25">AI COMPANY HQ</div>
+        </Html>
+      )}
 
       {DEPARTMENTS.map((d) => {
         const staff = agents.filter((a) => a.departmentId === d.id);
@@ -518,6 +532,7 @@ export default function OfficeScene({
         target={[2, 0, -1]}
       />
       <CameraRig focus={focus} />
+      </CompactCtx.Provider>
     </Canvas>
   );
 }

@@ -27,7 +27,9 @@ export async function createSession(userId: number) {
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    // Secure in production. COOKIE_SECURE=false is only for a home/office LAN over plain
+    // http (e.g. opening the app from a phone on the same Wi-Fi); never set it on the internet.
+    secure: process.env.NODE_ENV === "production" && process.env.COOKIE_SECURE !== "false",
     path: "/",
     expires: expiresAt,
   });

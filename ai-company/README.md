@@ -21,6 +21,17 @@ npm run dev            # http://localhost:3100
 
 On first visit you create the CEO account (no default password exists). With no `DATABASE_URL`, an embedded PostgreSQL (PGlite) is created in `./.data/` — migrations and seed data run automatically.
 
+### Using it from your phone (same Wi-Fi)
+
+Run it on your computer, then open it from the phone's browser:
+
+```bash
+npm run build
+COOKIE_SECURE=false npx next start -p 3100 -H 0.0.0.0     # Windows PowerShell: $env:COOKIE_SECURE="false"; npx next start -p 3100 -H 0.0.0.0
+```
+
+Find the computer's LAN IP (`ipconfig` on Windows → "IPv4 Address", e.g. 192.168.1.20) and open `http://192.168.1.20:3100` on the phone. Allow Node.js through the Windows firewall when asked. `COOKIE_SECURE=false` is only for plain-http access inside your own network; for access from anywhere, deploy behind HTTPS (Roadmap Phase 5) and leave it unset.
+
 ### Production
 
 ```bash

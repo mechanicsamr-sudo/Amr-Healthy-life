@@ -17,6 +17,8 @@ const OfficeScene = dynamic(() => import("./OfficeScene"), {
 });
 
 const OVERVIEW = { x: 2, z: -1, dist: 24 };
+/** Portrait phone screens need the camera further back to fit the whole floor. */
+const OVERVIEW_COMPACT = { x: 2, z: -1, dist: 40 };
 
 export function OfficeClient() {
   const router = useRouter();
@@ -29,6 +31,8 @@ export function OfficeClient() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [webgl, setWebgl] = useState(true);
+  const [compact, setCompact] = useState(false);
+  const overview = compact ? OVERVIEW_COMPACT : OVERVIEW;
 
   const setFocus = useCallback((f: Omit<Focus, "key">) => setFocusState({ ...f, key: Date.now() }), []);
 
@@ -39,6 +43,17 @@ export function OfficeClient() {
     } catch (e) {
       setError((e as Error).message);
     }
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const apply = () => {
+      setCompact(mq.matches);
+      if (mq.matches) setFocusState({ ...OVERVIEW_COMPACT, key: Date.now() });
+    };
+    apply();
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
   }, []);
 
   useEffect(() => {
@@ -59,6 +74,8 @@ export function OfficeClient() {
   const select = (id: string | null) => {
     setSelectedId(id);
     setMode("info");
+    // On phones the details panel sits below the 3D view: bring it into view.
+    if (id && compact) setTimeout(() => document.getElementById("office-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
   };
 
   const toggleCall = (id: string) => setMeetingCall((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
@@ -83,20 +100,20 @@ export function OfficeClient() {
 
   return (
     <div className="flex flex-col gap-3 xl:flex-row">
-      <div className="relative min-h-[420px] flex-1 overflow-hidden rounded-xl border border-white/[0.07] bg-ink-950" style={{ height: "calc(100vh - 170px)" }}>
+      <div className="relative h-[62vh] min-h-[360px] overflow-hidden rounded-xl border border-white/[0.07] bg-ink-950 xl:h-[calc(100vh-170px)] xl:min-h-[420px] xl:flex-1">
         {webgl ? (
-          <OfficeScene agents={agents} selectedId={selectedId} onSelect={select} focus={focus} setFocus={setFocus} meetingCall={meetingCall} />
+          <OfficeScene agents={agents} selectedId={selectedId} onSelect={select} focus={focus} setFocus={setFocus} meetingCall={meetingCall} compact={compact} />
         ) : (
           <div className="flex h-full items-center justify-center p-6 text-center text-sm text-slate-400">WebGL is not available in this browser, so the 3D office cannot render. All other features work normally.</div>
         )}
 
         {/* camera shortcuts */}
-        <div className="absolute left-3 top-3 flex max-w-[calc(100%-24px)] flex-wrap gap-1.5">
-          <button className="rounded-md bg-ink-950/80 px-2.5 py-1 text-xs text-slate-200 ring-1 ring-white/10 hover:bg-ink-800" onClick={() => setFocus(OVERVIEW)}>Overview</button>
-          <button className="rounded-md bg-amber-500/20 px-2.5 py-1 text-xs text-amber-200 ring-1 ring-amber-500/30 hover:bg-amber-500/30" onClick={() => setFocus({ x: CEO_DESK.x, z: CEO_DESK.z + 1, dist: 8 })}>CEO Office</button>
-          <button className="rounded-md bg-violet-500/20 px-2.5 py-1 text-xs text-violet-200 ring-1 ring-violet-500/30 hover:bg-violet-500/30" onClick={() => setFocus({ x: MEETING_ROOM.x, z: MEETING_ROOM.z, dist: 10 })}>Meeting Room</button>
+        <div className="absolute left-3 right-3 top-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
+          <button className="shrink-0 whitespace-nowrap rounded-md bg-ink-950/80 px-2.5 py-1 text-xs text-slate-200 ring-1 ring-white/10 hover:bg-ink-800" onClick={() => setFocus(overview)}>Overview</button>
+          <button className="shrink-0 whitespace-nowrap rounded-md bg-amber-500/20 px-2.5 py-1 text-xs text-amber-200 ring-1 ring-amber-500/30 hover:bg-amber-500/30" onClick={() => setFocus({ x: CEO_DESK.x, z: CEO_DESK.z + 1, dist: 8 })}>CEO Office</button>
+          <button className="shrink-0 whitespace-nowrap rounded-md bg-violet-500/20 px-2.5 py-1 text-xs text-violet-200 ring-1 ring-violet-500/30 hover:bg-violet-500/30" onClick={() => setFocus({ x: MEETING_ROOM.x, z: MEETING_ROOM.z, dist: 10 })}>Meeting Room</button>
           {DEPARTMENTS.filter((d) => d.id !== "executive").map((d) => (
-            <button key={d.id} className="rounded-md bg-ink-950/80 px-2.5 py-1 text-xs text-slate-300 ring-1 ring-white/10 hover:bg-ink-800" onClick={() => setFocus({ x: d.zone.x, z: d.zone.z, dist: 11 })}>
+            <button key={d.id} className="shrink-0 whitespace-nowrap rounded-md bg-ink-950/80 px-2.5 py-1 text-xs text-slate-300 ring-1 ring-white/10 hover:bg-ink-800" onClick={() => setFocus({ x: d.zone.x, z: d.zone.z, dist: 11 })}>
               <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full align-middle" style={{ background: d.color }} />
               {d.name}
             </button>
@@ -104,11 +121,11 @@ export function OfficeClient() {
         </div>
         <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
           <SimBadge label="SIMULATED ACTIVITY" />
-          <span className="rounded bg-ink-950/70 px-2 py-0.5">{working}/{agents.length} working · drag to rotate · scroll to zoom · right-drag to pan · click an employee</span>
+          <span className="rounded bg-ink-950/70 px-2 py-0.5">{working}/{agents.length} working · {compact ? "drag to rotate · pinch to zoom · tap an employee" : "drag to rotate · scroll to zoom · right-drag to pan · click an employee"}</span>
         </div>
       </div>
 
-      <aside className="card flex w-full shrink-0 flex-col overflow-hidden xl:w-[380px]" style={{ maxHeight: "calc(100vh - 170px)" }}>
+      <aside id="office-panel" className="card flex w-full shrink-0 scroll-mt-16 flex-col overflow-hidden xl:max-h-[calc(100vh-170px)] xl:w-[380px]">
         {selected ? (
           <>
             <div className="flex items-start gap-3 border-b border-white/5 p-4">
