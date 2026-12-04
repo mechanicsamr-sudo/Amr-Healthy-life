@@ -125,9 +125,3 @@ tests/                 اختبارات الوحدة و E2E
 - لا مزامنة بين الأجهزة؛ الانتقال لجهاز آخر يتم بالتصدير ثم الاستيراد.
 - روابط البحث والصور من روابط خارجية تتطلب اتصالًا بالإنترنت.
 - محتوى التعليمات الفنية إرشادات عامة للتعلم وليس بديلًا عن مدرب أو أخصائي.
-
----
-
-## AI Company HQ (separate app)
-
-The `ai-company/` folder contains a separate application: the AI autonomous e-commerce company command center. See [`ai-company/README.md`](ai-company/README.md).
