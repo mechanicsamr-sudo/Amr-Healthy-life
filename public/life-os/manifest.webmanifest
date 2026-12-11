@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "LIFE OS – My Personal Manager",
+  "short_name": "LIFE OS",
+  "description": "Goals, daily planner, habits, health and weekly review — Arabic & English.",
+  "lang": "ar",
+  "dir": "auto",
+  "start_url": "./#dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a2a66",
+  "theme_color": "#0a2a66",
+  "categories": ["productivity", "lifestyle", "health"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "المخطط اليومي – Planner", "short_name": "Planner", "url": "./#planner", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "الأهداف – Goals", "short_name": "Goals", "url": "./#goals", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "المراجعة الأسبوعية – Review", "short_name": "Review", "url": "./#review", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
