@@ -19,6 +19,7 @@ const urls = [];
 for (const f of files.sort()) {
   const rel = "/" + relative(OUT, f).split(sep).join("/");
   if (rel === "/sw.js" || rel.endsWith(".map")) continue;
+  if (rel.startsWith("/life-os/")) continue; // LIFE OS has its own service worker (public/life-os/sw.js)
   hash.update(rel);
   hash.update(readFileSync(f));
   // صفحات HTML تُخزن بعنوان المجلد (/library/) كما يطلبها المتصفح

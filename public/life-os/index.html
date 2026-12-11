@@ -2,9 +2,17 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a2a66">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LIFE OS">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>LIFE OS – My Personal Manager</title>
-<meta name="claude:search" content="A bilingual Arabic and English personal life manager with goals, a daily planner that blocks overlapping activities, habits, health tracking, a calendar, an AI coach and a weekly review. You set up your own routine in an onboarding wizard, then plan days, tick tasks and read progress charts. Executive dashboard look in deep blue with dark and light themes and full right-to-left support. Also called a productivity app, goal tracker or personal OS.">
+<meta name="claude:search" content="A bilingual Arabic and English personal life manager with goals, a daily planner that blocks overlapping activities, habits, health tracking, a calendar, an AI coach and a weekly review. You set up your own routine in an onboarding wizard, then plan days, tick tasks and read progress charts. Executive dashboard look in deep blue with dark and light themes and full right-to-left support. It can also be installed on a phone as an offline app. Also called a productivity app, goal tracker or personal OS.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -50,7 +58,8 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
 [dir=rtl] .flip{transform:scaleX(-1)}
 .wrap{max-width:1240px;margin:0 auto;padding-inline:max(16px,4vw)}
 /* header */
-.top{background:var(--band);color:var(--bandInk);position:sticky;top:0;z-index:30}
+.top{background:var(--band);color:var(--bandInk);position:sticky;top:0;z-index:30;padding-top:env(safe-area-inset-top,0px)}
+.wrap{padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
 .topin{display:flex;align-items:center;gap:12px;min-height:64px;flex-wrap:wrap;padding-block:8px}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--fd);font-weight:700;font-size:19px;white-space:nowrap}
 .brand small{display:block;font:500 13px var(--f);color:var(--bandMute)}
@@ -299,6 +308,8 @@ const today=()=>ymd(new Date());
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const daysBetween=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const IN_CLAUDE=!!window.claude?.use||window.top!==window;const CLAUDE_URL='https://claude.ai/artifact/VT8KghBx6jbWJpfqLivtR5';
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const CATS=['career','health','projects','learning','family','finance'];
 const PRI={high:3,med:2,low:1};
 const RTYPES=['work','meal','gym','walk','family','learning','project','commit','break'];
@@ -345,6 +356,8 @@ coachIntro:['I review your goals and your day, then help you plan it realistical
 morning:['Morning check-in','مراجعة الصبح'],commitQ:['What else is on today? Meetings, site visits, errands, appointments…','إيه اللي عندك النهارده كمان؟ اجتماعات، زيارات موقع، مشاوير، مواعيد…'],energy:['Energy level','مستوى الطاقة'],en_low:['Low','قليلة'],en_mid:['Normal','عادية'],en_high:['High','عالية'],
 genPlan:['Generate my plan','اعمل لي خطة اليوم'],offlinePlan:['Quick plan without AI','خطة سريعة من غير ذكاء اصطناعي'],applyPlan:['Add selected to my day','ضيف المختار ليومي'],planReady:['Proposed plan — review before adding','الخطة المقترحة — راجعها قبل الإضافة'],
 checkIn:['Midday progress check','متابعة نص اليوم'],checkNow:['Ask the coach','اسأل المدرب'],challenges:['Straight talk','كلام صريح'],chat:['Talk to your coach','كلّم مدربك'],chatPh:['Write in Arabic or English…','اكتب بالعربي أو بالإنجليزي…'],send:['Send','إرسال'],thinking:['Thinking…','بفكّر…'],
+aiOffApp:['The AI coach works in the Claude version of LIFE OS (it needs your Claude account). In this installed app, the quick plan, rescheduling and straight-talk coaching work fully, even offline.','المدرب الذكي بيشتغل في نسخة LIFE OS على Claude (محتاج حسابك على Claude). في التطبيق المتثبّت ده، الخطة السريعة وإعادة الجدولة والكلام الصريح شغالين بالكامل حتى من غير نت.'],openClaude:['Open the Claude version','افتح نسخة Claude'],
+installT:['Install on this phone','ثبّته على الموبايل'],installBtn:['Install app','تثبيت التطبيق'],installed:['LIFE OS is installed and running as an app.','LIFE OS متثبّت وشغال كتطبيق.'],installIos:['iPhone: open this page in Safari, tap Share, then “Add to Home Screen”.','آيفون: افتح الصفحة في Safari، دوس Share وبعدين «Add to Home Screen».'],installAndroid:['Android: in Chrome tap the ⋮ menu, then “Install app” (or “Add to Home screen”).','أندرويد: في Chrome دوس على قايمة ⋮ وبعدين «Install app» أو «Add to Home screen».'],installNote:['The installed app works offline and keeps data on this phone. Use backup export/import to move data between devices.','التطبيق المتثبّت بيشتغل من غير نت وبيحفظ البيانات على الموبايل ده. استخدم تصدير واستيراد النسخة الاحتياطية عشان تنقل بياناتك بين الأجهزة.'],updateReady:['A new version is ready.','فيه نسخة جديدة جاهزة.'],reload:['Update','تحديث'],
 aiOff:['The AI coach needs Claude access in this view. Rule-based coaching below still works.','المدرب الذكي محتاج صلاحية Claude في العرض ده. التوجيه التلقائي تحت شغال عادي.'],aiErr:['The coach could not answer: {x}','المدرب مقدرش يرد: {x}'],aiRate:['Too many requests. Wait a minute and try again.','طلبات كتير. استنى دقيقة وجرّب تاني.'],
 ch_post:['You have postponed “{t}” {n} times. Be honest with yourself: do 25 focused minutes on it today, break it into a smaller step, or drop it on purpose.','أجّلت «{t}» {n} مرات. خلّيك صريح مع نفسك: يا تشتغل عليها ٢٥ دقيقة تركيز النهارده، يا تقسّمها لخطوة أصغر، يا تلغيها بقرار واضح.'],
 ch_idle:['“{g}” has had no completed task for 14 days. A goal without action is a wish. Schedule one small step today.','هدف «{g}» مفيهوش ولا مهمة اتعملت من ١٤ يوم. الهدف من غير فعل مجرد أمنية. حط خطوة صغيرة النهارده.'],
@@ -487,6 +500,7 @@ function undo(){if(!undoSnap)return;const lang=S.settings.lang;S=fix(JSON.parse(
 /* ================= chrome ================= */
 const ROUTES=['dashboard','planner','goals','habits','calendar','coach','review','prefs'];
 let cur='dashboard';let pDate=today(),pMode='day',pFilt={st:'',pr:'',cat:''},gFilt={cat:'',st:'active',sort:'pri'},calMonth=today().slice(0,7),revWeek=null;
+let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(cur==='prefs')render()});window.addEventListener('appinstalled',()=>{installEvt=null;toast(t('installed'))});
 let initialTheme=document.documentElement.getAttribute('data-theme');
 function applyTheme(){const th=S.settings.theme;const r=document.documentElement;if(th==='auto'){initialTheme?r.setAttribute('data-theme',initialTheme):r.removeAttribute('data-theme')}else r.setAttribute('data-theme',th);$('#themeBtn').innerHTML=ico(th==='dark'?'moon':th==='light'?'sun':'auto');$('#themeBtn').title=t('theme')+': '+t('th_'+th)}
 function applyLang(){L=S.settings.lang==='en'?'en':'ar';const r=document.documentElement;r.lang=L;r.dir=L==='ar'?'rtl':'ltr';$('#tagline').textContent=t('tagline');$('#q').placeholder=t('search');$('#lar').classList.toggle('on',L==='ar');$('#len').classList.toggle('on',L==='en');applyTheme()}
@@ -741,7 +755,7 @@ const COACH_RULES=`You are the LIFE OS personal coach and executive assistant: s
 let plan=null,coachBusy=false,chatDraft='',commitDraft='',energy='mid',ciText='';
 VIEWS.coach=()=>{
   const ch=challenges();
-  return `<div class="pagehead"><div><h1>${esc(t('coach'))}</h1><p>${esc(t('coachIntro'))}</p></div></div><p class="alert info hide" id="aiOffNote">${esc(t('aiOff'))}</p>
+  return `<div class="pagehead"><div><h1>${esc(t('coach'))}</h1><p>${esc(t('coachIntro'))}</p></div></div><p class="alert info hide" id="aiOffNote"><span class="sp">${esc(t(IN_CLAUDE?'aiOff':'aiOffApp'))}</span>${IN_CLAUDE?'':`<a class="btn sm" href="${CLAUDE_URL}" target="_blank" rel="noopener">${esc(t('openClaude'))}</a>`}</p>
   <div class="grid g2"><div class="grid" style="align-content:start">
    <section class="card"><div class="ch"><h2>${esc(t('morning'))}</h2></div><label for="cCommit">${esc(t('commitQ'))}</label><textarea id="cCommit">${esc(commitDraft)}</textarea>
    <div class="row" style="margin-top:10px"><label for="cEnergy" style="margin:0">${esc(t('energy'))}</label><select id="cEnergy" style="width:auto">${opt(['low','mid','high'],energy,v=>t('en_'+v))}</select><span class="sp"></span><button class="btn" data-act="offPlan">${esc(t('offlinePlan'))}</button><button class="btn pri ai" data-act="aiPlan" ${coachBusy?'disabled':''}>${ico('spark')}${esc(coachBusy==='plan'?t('thinking'):t('genPlan'))}</button></div>
@@ -825,17 +839,20 @@ async function aiReport(lang){const s=await getSample();if(!s)return toast(t('ai
 VIEWS.prefs=()=>{const s=S.settings;const sel=(id,arr,v,lab)=>`<select id="${id}" data-set="${id}">${opt(arr,v,lab)}</select>`;
   const rt=S.profile.routines.slice().sort((a,b)=>toMin(a.start)-toMin(b.start));
   return `<div class="pagehead"><h1>${esc(t('prefs'))}</h1></div><div class="grid g2e">
+  ${IN_CLAUDE?'':`<section class="card" style="grid-column:1/-1"><div class="ch"><h2>${esc(t('installT'))}</h2>${installEvt?`<button class="btn sm pri" data-act="install">${esc(t('installBtn'))}</button>`:''}</div>${STANDALONE?`<p class="alert ok">${esc(t('installed'))}</p>`:`<ul><li>${esc(t('installAndroid'))}</li><li>${esc(t('installIos'))}</li></ul>`}<p class="small muted">${esc(t('installNote'))}</p></section>`}
+
   <section class="card"><div class="fg two"><div><label for="lang">${esc(t('lang'))}</label>${sel('lang',['ar','en'],s.lang,v=>v==='ar'?'العربية':'English')}</div><div><label for="theme">${esc(t('theme'))}</label>${sel('theme',['auto','light','dark'],s.theme,v=>t('th_'+v))}</div>
   <div><label for="currency">${esc(t('currency'))}</label>${sel('currency',['EGP','USD','EUR','SAR','AED','KWD','GBP'],s.currency,v=>v)}</div><div><label for="digits">${esc(t('digits'))}</label>${sel('digits',['arab','latn'],s.digits,v=>t('dg_'+v))}</div>
   <div><label for="clock">${esc(t('clock'))}</label>${sel('clock',['12','24'],s.clock,v=>t('c'+v))}</div><div><label for="weekStart">${esc(t('weekStart'))}</label><select id="weekStart" data-set="weekStart">${[6,0,1].map(d=>`<option value="${d}" ${+s.weekStart===d?'selected':''}>${esc(wdName(d,'long'))}</option>`).join('')}</select></div>
   <div class="full"><label for="remind">${esc(t('reminders'))}</label>${sel('remind',['on','off'],s.remind?'on':'off',v=>t(v))}<p class="small muted" style="margin-top:6px">${esc(t('remindersNote'))}</p><button class="btn sm" style="margin-top:8px" data-act="notif">${esc(t('tryNotif'))}</button></div></div></section>
   <section class="card"><div class="ch"><h2>${esc(t('profile'))}</h2><button class="btn sm pri" data-act="editProfile">${esc(t('editProfile'))}</button></div><p class="small">${esc(t('wake'))}: <b>${S.profile.wake?fmtT(S.profile.wake):'—'}</b> · ${esc(t('sleep'))}: <b>${S.profile.sleep?fmtT(S.profile.sleep):'—'}</b></p>
-  <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>${esc(t('title'))}</th><th>${esc(t('repeatDays'))}</th><th class="n">${esc(t('start'))}</th><th class="n">${esc(t('end'))}</th></tr></thead><tbody>${rt.map(r=>`<tr><td>${esc(rname(r))}</td><td>${esc(r.days.map(d=>wdName(d)).join(' '))}</td><td class="n">${fmtT(r.start)}</td><td class="n">${fmtT(r.end)}</td></tr>`).join('')||`<tr><td colspan="4" class="muted">${esc(t('none'))}</td></tr>`}</tbody></table></div></section>
+  <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>${esc(t('title'))}</th><th>${esc(t('repeatDays'))}</th><th class="n">${esc(t('start'))}</th><th class="n">${esc(t('end'))}</th></tr></thead><tbody>${rt.map(r=>`<tr><td data-l="${esc(t('title'))}">${esc(rname(r))}</td><td data-l="${esc(t('repeatDays'))}">${esc(r.days.map(d=>wdName(d)).join(' '))}</td><td class="n" data-l="${esc(t('start'))}">${fmtT(r.start)}</td><td class="n" data-l="${esc(t('end'))}">${fmtT(r.end)}</td></tr>`).join('')||`<tr><td colspan="4" class="muted">${esc(t('none'))}</td></tr>`}</tbody></table></div></section>
   <section class="card full" style="grid-column:1/-1"><div class="ch"><h2>${esc(t('dataT'))}</h2></div><p class="alert ${storeMode==='cloud'?'ok':storeMode==='local'?'info':'warn'}">${esc(t(storeMode==='cloud'?'st_cloud':storeMode==='local'?'st_local':'st_none'))}</p>
   <div class="row"><button class="btn" data-act="exportJ">${esc(t('exportJ'))}</button><button class="btn" data-act="exportC">${esc(t('exportC'))}</button><label class="btn" style="margin:0;color:var(--ink)" for="impF">${esc(t('importJ'))}</label><input type="file" id="impF" accept=".json,application/json" class="hide">${S.sample?`<button class="btn pri" data-act="clearSample">${esc(t('clearSample'))}</button>`:''}<span class="sp"></span><button class="btn danger" data-act="resetAll">${esc(t('resetAll'))}</button></div></section></div>`};
 AFTER.prefs=()=>{$$('[data-set]').forEach(el=>el.onchange=()=>{const k=el.dataset.set;let v=el.value;if(k==='weekStart')v=+v;if(k==='remind')v=v==='on';S.settings[k]=v;persist();applyLang();render()});
   $('#impF').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(txt=>{let o;try{o=JSON.parse(txt)}catch(_){return toast(t('importBad'))}if(!o||!Array.isArray(o.goals)||!Array.isArray(o.tasks))return toast(t('importBad'));ask(t('importQ'),()=>{snapshot();const lang=S.settings.lang;S=fix(o);S.settings.lang=lang;persist();applyLang();render();toast(t('importOk'),{label:t('undo'),fn:undo})})})}};
 async function saveFile(name,data,mime){let dl=null;try{dl=window.claude?.use?await claude.use('downloads'):null}catch(e){}if(dl){try{await dl.save({filename:name,data});return}catch(e){if(e?.code==='cancelled'||e?.code==='declined')return}}
+  if(!IN_CLAUDE){try{const u=URL.createObjectURL(new Blob([data],{type:mime||'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}catch(e){}}
   modal(`<h2>${esc(name)}</h2><p class="muted" style="margin-bottom:10px">${esc(t('exportFallback'))}</p><textarea id="expT" style="min-height:260px;font-size:13px;direction:ltr" readonly>${esc(data)}</textarea><div class="mfoot"><button class="btn" data-act="close">${esc(t('close'))}</button><button class="btn pri" id="expC">${esc(t('copy'))}</button></div>`,()=>{$('#expC').onclick=async()=>{try{await navigator.clipboard.writeText(data);toast(t('copied'))}catch(e){$('#expT').select();toast(t('copyFail'))}}})}
 function csv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['Date','Start','End','Minutes','Title','Priority','Status','Goal','Area','Postponed','Notes']];for(const x of S.tasks.slice().sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)))rows.push([x.date,x.start,x.end,tmin(x),x.title,x.priority,x.status,goalOf(x)?.title||'',taskCat(x),x.postpone||0,x.notes||'']);return '﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')}
 
@@ -923,12 +940,13 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(
   case'aiRep':aiReport(a.dataset.v);break;
   case'copyRep':{const txt=$('#repOut')?.textContent||'';navigator.clipboard.writeText(txt).then(()=>toast(t('copied')),()=>toast(t('copyFail')));break}
   case'editProfile':obStart();location.hash='setup';cur='setup';render();break;
-  case'exportJ':saveFile(`life-os-backup-${today()}.json`,JSON.stringify(S,null,2));break;
-  case'exportC':saveFile(`life-os-tasks-${today()}.csv`,csv());break;
+  case'exportJ':saveFile(`life-os-backup-${today()}.json`,JSON.stringify(S,null,2),'application/json');break;
+  case'exportC':saveFile(`life-os-tasks-${today()}.csv`,csv(),'text/csv;charset=utf-8');break;
   case'clearSample':ask(t('clearSample')+'?',()=>{const st=S.settings;S=blank();S.settings=st;ob=null;persist();location.hash='setup';route()});break;
   case'resetAll':ask(t('resetQ'),()=>{const st=S.settings;S=blank();S.settings=st;ob=null;persist();location.hash='setup';route()});break;
   case'notif':if(!('Notification'in window))return toast(t('notifNo'));try{Notification.requestPermission().then(p=>toast(t(p==='granted'?'notifOn':'notifNo')),()=>toast(t('notifNo')))}catch(err){toast(t('notifNo'))}break;
   case'loadSample':loadSample();break;
+  case'install':if(installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;render()})}break;
   case'obNext':obRead();ob.err=obValidate();if(!ob.err)ob.step++;render();window.scrollTo(0,0);break;
   case'obBack':obRead();ob.err='';ob.step--;render();break;
   case'obCancel':ob=null;location.hash='prefs';break;
@@ -963,6 +981,8 @@ window.addEventListener('hashchange',route);
 /* ================= boot ================= */
 const saved=lsGet();if(saved)S=fix(saved);else{try{const l=localStorage.getItem('lifeos.lang');if(l)S.settings.lang=l}catch(e){}}
 applyLang();route();initCloud();
+if(!IN_CLAUDE&&'serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast(t('updateReady'),{label:t('reload'),fn:()=>{w.postMessage('SKIP_WAITING')}})})})}).catch(()=>{});let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()})}
+try{navigator.storage?.persist?.()}catch(e){}
 }
 </script>
 </body>
