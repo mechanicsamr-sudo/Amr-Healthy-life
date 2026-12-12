@@ -1,5 +1,5 @@
 /* LIFE OS service worker: offline app shell, scoped to /life-os/ only. Bump VERSION on every release. */
-const VERSION = "lifeos-2026-12-11-1";
+const VERSION = "lifeos-2026-12-12-2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 const FONT_CACHE = "lifeos-fonts";
 
