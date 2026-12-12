@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="LIFE OS">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>LIFE OS – My Personal Manager</title>
-<meta name="claude:search" content="A bilingual Arabic and English personal life manager with goals, a daily planner that blocks overlapping activities, habits, health tracking, a calendar, an AI coach and a weekly review. You set up your own routine in an onboarding wizard, list the day's tasks in plain Arabic or English and let it arrange them into free time, then tick tasks and read progress charts. Executive dashboard look in deep blue with dark and light themes and full right-to-left support. It can also be installed on a phone as an offline app. Also called a productivity app, goal tracker or personal OS.">
+<meta name="claude:search" content="A bilingual Arabic and English personal life manager with goals, a daily planner that blocks overlapping activities, habits, health tracking, a calendar, an AI coach and a weekly review. You set up your own routine in an onboarding wizard, list the day's tasks in plain Arabic or English and let it arrange them into free time, then tick tasks and read progress charts. Executive dashboard look in deep blue with dark and light themes and full right-to-left support. It shows a picture-led morning brief of what is different from yesterday, can add daily brief and task reminders to Google Calendar, and can also be installed on a phone as an offline app. Also called a productivity app, goal tracker or personal OS.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -270,6 +270,20 @@ th{font-weight:600;color:var(--mute);font-size:14px}
 td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:start}.stack td::before{content:attr(data-l);color:var(--mute)}.stack td:empty{display:none}}
 .hide{display:none!important}
+.bcards{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.bc{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.bc.gone{opacity:.7}
+.bart{height:clamp(100px,22vw,150px);width:100%;overflow:hidden}
+.bbody h3{font-size:15px;line-height:1.35}
+.bart svg{width:100%;height:100%;display:block}
+.bart.sm{width:96px;height:72px;border-radius:12px;flex:none}
+.bart.xs{width:56px;height:42px;border-radius:10px;flex:none}
+.bbody{padding:12px 14px 14px;display:grid;gap:4px}
+.btime{font:700 17px var(--fd);color:var(--blue);font-variant-numeric:tabular-nums}
+.bfirst{display:flex;gap:16px;align-items:center;margin:18px 0 10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:12px;max-width:560px}
+.bfirst span{display:block;color:var(--bandMute);font-size:14px}
+.bfirst b{display:block;font:700 34px/1.1 var(--fd);color:#fff}
+.bfirst .bt{color:#fff;font-size:16px;font-weight:600}
 .qa .rr .fg.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .qa .rr label{font-size:13px}
 .qa .rr{padding:10px}
@@ -320,6 +334,19 @@ const RTYPES=['work','meal','gym','walk','family','learning','project','commit',
 /* ================= i18n ================= */
 const D={
 tagline:['My Personal Manager','مديري الشخصي'],
+brief:['Morning brief','ملخص الصبح'],briefHi:['Good morning{n}','صباح الخير{n}'],briefOf:['Your day, {d}','يومك، {d}'],firstAppt:['First appointment','أول ميعاد'],noAppt:['No fixed appointments today.','مفيش مواعيد ثابتة النهارده.'],
+diffT:['Different from yesterday','المختلف عن إمبارح'],diffNone:['Today looks like yesterday — same routine.','النهارده شبه إمبارح — نفس الروتين.'],newTag:['New today','جديد النهارده'],goneTag:['Not today','مش النهارده'],
+dayCount:['{a} appointments · {b} tasks · {c} habits','{a} مواعيد · {b} مهام · {c} عادات'],openDay:['Open my day','افتح يومي'],briefBtn:['Morning brief','ملخص الصبح'],
+briefSet:['Morning brief & notifications','ملخص الصبح والتنبيهات'],briefTime:['Brief time','ميعاد الملخص'],briefAuto:['Show the brief the first time I open the app each day','اعرض الملخص أول ما أفتح التطبيق كل يوم'],
+gcT:['Google Calendar notifications','تنبيهات Google Calendar'],gcP:['LIFE OS adds a “☀️ Your day” event at your brief time every day for the next 7 days, and your important tasks with a reminder. Your phone then notifies you like any calendar alert, even when LIFE OS is closed. Tapping the event shows a link to this brief. Appointments you or Claude add to Google Calendar appear in your LIFE OS day.','LIFE OS بيضيف حدث «☀️ يومك» في ميعاد الملخص كل يوم للـ٧ أيام الجاية، ومهامك المهمة بتنبيه. الموبايل بينبّهك زي أي تنبيه كالندر حتى لو LIFE OS مقفول. لما تدوس على الحدث هتلاقي لينك الملخص ده. والمواعيد اللي إنت أو Claude تضيفوها على Google Calendar بتظهر في يومك على LIFE OS.'],
+gcOn:['Connect Google Calendar','اربط Google Calendar'],gcOff:['Stop and remove LIFE OS events','وقّف وامسح أحداث LIFE OS'],gcSync:['Sync now','زامن دلوقتي'],gcRem:['Task reminder','تنبيه المهمة'],gcBefore:['{n} min before','قبلها بـ {n} دقيقة'],gcAt:['At start time','في ميعادها'],
+gcLast:['Last sync {t} · {n} LIFE OS events in your calendar','آخر مزامنة {t} · {n} أحداث من LIFE OS في الكالندر'],gcSyncing:['Syncing…','بزامن…'],gcDone:['Calendar synced.','الكالندر اتزامن.'],gcRemoved:['LIFE OS events removed from your calendar.','أحداث LIFE OS اتمسحت من الكالندر.'],
+gcClaudeOnly:['Calendar notifications run from the Claude version of LIFE OS, which can use your Google Calendar.','تنبيهات الكالندر بتشتغل من نسخة LIFE OS على Claude، لأنها اللي تقدر توصل لـ Google Calendar بتاعك.'],
+gcE_reauth:['Reconnect Google Calendar in claude.ai Settings → Connectors.','اعمل Reconnect لـ Google Calendar من claude.ai ← Settings ← Connectors.'],gcE_conn:['Google Calendar isn’t connected — check claude.ai Settings → Connectors.','Google Calendar مش متوصّل — راجع claude.ai ← Settings ← Connectors.'],gcE_allow:['Calendar access isn’t allowed for this page yet. Tap Connect and choose Allow.','الوصول للكالندر لسه مش مسموح للصفحة دي. دوس «اربط» واختار Allow.'],gcE_other:['Calendar error: {x}','خطأ في الكالندر: {x}'],
+gcalTag:['Google Calendar','Google Calendar'],allDay:['All day','طول اليوم'],
+linkT:['Link with Claude','اربطه بـ Claude'],linkP:['This installed copy keeps data on this phone only, so Claude can’t see it. The Claude version saves to your Claude account: Claude can add appointments to it, and it sends calendar notifications. To switch: 1) export a backup here, 2) open the Claude version, 3) Settings → Import backup.','النسخة المتثبّتة دي بتحفظ على الموبايل بس، فـ Claude مش شايفها. نسخة Claude بتحفظ على حسابك: Claude يقدر يضيف عليها مواعيد، وبتبعت تنبيهات الكالندر. عشان تنقل: ١) صدّر نسخة احتياطية من هنا، ٢) افتح نسخة Claude، ٣) الإعدادات ← استيراد نسخة احتياطية.'],
+launchClaude:['Open the Claude version when I tap the app icon','افتح نسخة Claude لما أدوس على أيقونة التطبيق'],launching:['Opening LIFE OS on Claude…','بفتح LIFE OS على Claude…'],useLocal:['Use this phone copy instead','استخدم نسخة الموبايل بدلها'],
+
 arrT:['Arrange my day','رتّب يومي'],arrP:['Write what you need to do, one item per line. Add a time only for real appointments (for example “Meeting at 11 for 1 hour”). LIFE OS arranges the rest around your work, meals, gym and family time.','اكتب اللي محتاج تعمله، كل حاجة في سطر. اكتب ميعاد بس للمواعيد الثابتة فعلًا (مثلاً «اجتماع الساعة 11 ساعة»)، والباقي LIFE OS هيرتبه حوالين شغلك وأكلك والجيم ووقت الأسرة.'],
 arrPh:['Review HVAC submittal 2 hours important\nCall the supplier 15 min\nMeeting at 11 for 1 hour\nPay the electricity bill','مراجعة submittal التكييف ساعتين مهم\nأكلم المورد ربع ساعة\nاجتماع الساعة 11 ساعة\nأدفع فاتورة الكهربا'],
 arrPreview:['Review the list','راجع القايمة'],arrGo:['Add and arrange my day','ضيفهم ورتّب يومي'],arrAgain:['Re-arrange my day','رتّب يومي تاني'],
@@ -425,7 +452,7 @@ const fmtVal=(v,u)=>u&&u===S.settings.currency?money(v):nf(v,{maximumFractionDig
 
 /* ================= state ================= */
 const blank=()=>({v:1,updatedAt:0,sample:false,onboarded:false,
-settings:{lang:'ar',theme:'auto',currency:'EGP',digits:'arab',clock:'12',weekStart:6,remind:true},
+settings:{lang:'ar',theme:'auto',currency:'EGP',digits:'arab',clock:'12',weekStart:6,remind:true,briefTime:'09:30',briefAuto:true,gcal:false,remindMin:10,launchClaude:false},gmap:{},
 profile:{name:'',wake:'',sleep:'',routines:[]},
 goals:[],tasks:[],habits:[],habitLog:{},routineLog:{},health:{weights:[]},coach:{chat:[]}});
 let S=blank();
@@ -436,8 +463,9 @@ const lsSet=()=>{try{localStorage.setItem(LSK,JSON.stringify(S));localStorage.se
 const fix=o=>{const b=blank();const s=Object.assign(b,o||{});s.settings=Object.assign(blank().settings,o?.settings||{});s.profile=Object.assign(blank().profile,o?.profile||{});s.health=Object.assign({weights:[]},o?.health||{});s.coach=Object.assign({chat:[]},o?.coach||{});for(const k of['goals','tasks','habits'])if(!Array.isArray(s[k]))s[k]=[];return s};
 /* cloud */
 let db=null,cuid=null,cloudReady=false,saveT=null;const lastSent={};
-const parts=()=>({core:{settings:S.settings,profile:S.profile,goals:S.goals,habits:S.habits,health:S.health,coach:{chat:S.coach.chat.slice(-30)},sample:S.sample,onboarded:S.onboarded,v:S.v},tasks:{tasks:S.tasks},logs:{habitLog:S.habitLog,routineLog:S.routineLog}});
-function persist(){S.updatedAt=Date.now();lsSet();if(!cloudReady)return;clearTimeout(saveT);saveT=setTimeout(pushCloud,700)}
+const parts=()=>({core:{settings:S.settings,profile:S.profile,goals:S.goals,habits:S.habits,health:S.health,coach:{chat:S.coach.chat.slice(-30)},sample:S.sample,onboarded:S.onboarded,v:S.v,gmap:S.gmap||{}},tasks:{tasks:S.tasks},logs:{habitLog:S.habitLog,routineLog:S.routineLog}});
+function persist(noSync){S.updatedAt=Date.now();lsSet();if(!noSync&&S.settings.gcal&&IN_CLAUDE){clearTimeout(gsyncT);gsyncT=setTimeout(()=>syncCal(false),6000)}if(!cloudReady)return;clearTimeout(saveT);saveT=setTimeout(pushCloud,700)}
+let gsyncT=null;
 async function pushCloud(){if(!db||!cuid)return;const p=parts();for(const k in p){const json=JSON.stringify(p[k]);if(lastSent[k]===json)continue;try{await db.doc(`data/users/${cuid}/${k}`).set({json,at:S.updatedAt});lastSent[k]=json}catch(e){toast(L==='ar'?'تعذّر الحفظ على الحساب؛ البيانات محفوظة في المتصفح.':'Could not save to your account; data kept in this browser.')}}}
 async function initCloud(){
   if(!window.claude?.use)return;
@@ -473,11 +501,12 @@ function conflicts(date,s,e,exId){
   const out=[];
   for(const r of routinesFor(date)){const a=toMin(r.start),b=toMin(r.end);if(s<b&&e>a)out.push(rname(r))}
   for(const x of tasksFor(date)){if(x.id===exId)continue;const a=toMin(x.start),b=toMin(x.end);if(s<b&&e>a)out.push(x.title)}
+  for(const c of calFor(date)){if(c.busy&&s<c.e&&e>c.s)out.push(c.title)}
   const[w,sl]=awakeWin();if(S.profile.wake&&(s<w||e>sl))out.push(t('e_awake'));
   return out;
 }
 function freeSlot(date,d,after=0,exId){const[w,sl]=awakeWin();for(let s=Math.max(w,Math.ceil(after/5)*5);s+d<=sl;s+=5){if(!conflicts(date,s,s+d,exId).length)return s}return null}
-function dayLoad(date){const[w,sl]=awakeWin();const rm=routinesFor(date).reduce((a,r)=>a+Math.max(0,toMin(r.end)-toMin(r.start)),0);const tm=tasksFor(date).reduce((a,x)=>a+tmin(x),0);return{free:Math.max(0,sl-w-rm),tm,highs:tasksFor(date).filter(x=>x.priority==='high'&&isOpen(x)).length}}
+function dayLoad(date){const[w,sl]=awakeWin();const rm=routinesFor(date).reduce((a,r)=>a+Math.max(0,toMin(r.end)-toMin(r.start)),0)+calFor(date).filter(c=>c.busy).reduce((a,c)=>a+Math.max(0,c.e-c.s),0);const tm=tasksFor(date).reduce((a,x)=>a+tmin(x),0);return{free:Math.max(0,sl-w-rm),tm,highs:tasksFor(date).filter(x=>x.priority==='high'&&isOpen(x)).length}}
 function gProg(g){
   if(g.status==='done')return 1;
   const m=g.metric;if(m&&m.target!==''&&m.start!==''&&+m.target!==+m.start&&m.current!=='')return clamp((+m.current-+m.start)/(+m.target-+m.start));
@@ -526,7 +555,7 @@ function chrome(){
   const sb=$('#sampleBar');sb.classList.toggle('hide',!S.sample);
   if(S.sample)sb.innerHTML=`<div class="wrap"><span>${esc(t('sampleBar'))}</span><button class="btn sm" data-act="clearSample">${esc(t('sampleStart'))}</button></div>`;
 }
-function route(){let h=location.hash.slice(1);if(!S.onboarded&&!S.sample)h='setup';if(h!=='setup'&&!ROUTES.includes(h))h='dashboard';cur=h;render()}
+function route(){let h=location.hash.slice(1);if(!S.onboarded&&!S.sample)h='setup';if(h!=='setup'&&h!=='brief'&&!ROUTES.includes(h))h='dashboard';cur=h;render()}
 function render(){
   chrome();
   $('#heroSlot').innerHTML='';
@@ -542,14 +571,16 @@ const goalOpts=sel=>`<option value="">${esc(t('noGoal'))}</option>`+S.goals.filt
 const opt=(arr,sel,lab)=>arr.map(v=>`<option value="${v}" ${v===sel?'selected':''}>${esc(lab(v))}</option>`).join('');
 const daysPick=(name,sel=[])=>{const order=[...Array(7)].map((_,i)=>(S.settings.weekStart+i)%7);return`<div class="days">${order.map(d=>`<label><input type="checkbox" name="${name}" value="${d}" ${sel.includes(d)?'checked':''}><span>${esc(wdName(d))}</span></label>`).join('')}</div>`};
 function timelineHTML(date,compact){
-  const items=[...routinesFor(date).map(r=>({k:'r',r,s:toMin(r.start),e:toMin(r.end)})),...tasksFor(date).map(x=>({k:'t',x,s:toMin(x.start),e:toMin(x.end)}))].sort((a,b)=>a.s-b.s||(a.k==='r'?-1:1));
-  const vis=items.filter(i=>i.k==='r'||(!pFilt.st||i.x.status===pFilt.st)&&(!pFilt.pr||i.x.priority===pFilt.pr)&&(!pFilt.cat||taskCat(i.x)===pFilt.cat)||compact);
+  const items=[...routinesFor(date).map(r=>({k:'r',r,s:toMin(r.start),e:toMin(r.end)})),...tasksFor(date).map(x=>({k:'t',x,s:toMin(x.start),e:toMin(x.end)})),...calFor(date).map(c=>({k:'c',c,s:c.s,e:c.e}))].sort((a,b)=>a.s-b.s||(a.k==='r'?-1:1));
+  const vis=items.filter(i=>i.k==='r'||i.k==='c'||(!pFilt.st||i.x.status===pFilt.st)&&(!pFilt.pr||i.x.priority===pFilt.pr)&&(!pFilt.cat||taskCat(i.x)===pFilt.cat)||compact);
   const[w,sl]=awakeWin();const isT=date===today();const nm=nowMin();
   let out='',last=S.profile.wake?w:null;
+  const ad=calAllDay(date);if(ad.length)out+=`<div class="meta" style="margin-bottom:6px">${ad.map(c=>`<span class="chip med">${esc(t('allDay'))} · ${esc(c.title)}</span>`).join('')}</div>`;
   if(S.profile.wake)out+=`<div class="ti r"><div class="tm">${fmtT(S.profile.wake)}</div><div class="tb"><div class="body"><div class="tt">${esc(t('wake'))}</div></div></div></div>`;
   for(const i of vis){
     if(last!=null&&i.s-last>=30&&!compact)out+=`<div class="gap"><span>${esc(t('free',{d:dur(i.s-last)}))}</span><button data-act="newTask" data-date="${date}" data-s="${toHM(last)}" data-e="${toHM(Math.min(i.s,last+60))}">+ ${esc(t('addHere'))}</button></div>`;
     const now=isT&&nm>=i.s&&nm<i.e;
+    if(i.k==='c'){const c=i.c;out+=`<div class="ti r ${now?'now':''}"><div class="tm">${fmtT(toHM(c.s))}<small>${c.e<1440?fmtT(toHM(c.e)):''}</small></div><div class="tb"><div class="body"><div class="tt" style="color:var(--ink)">${esc(c.title)}</div><div class="meta"><span class="chip med">${esc(t('gcalTag'))}</span>${c.link?`<a class="small" href="${esc(c.link)}" target="_blank" rel="noopener">↗</a>`:''}</div></div></div></div>`;last=Math.max(last??0,c.busy?i.e:i.s);continue}
     if(i.k==='r'){const r=i.r;const chk=['gym','walk','learning','project','family'].includes(r.type);const dn=(S.routineLog[date]||[]).includes(r.id);
       out+=`<div class="ti r ${now?'now':''} ${dn?'done':''}"><div class="tm">${fmtT(r.start)}<small>${fmtT(r.end)}</small></div><div class="tb">${chk?`<input type="checkbox" data-act="rdone" data-id="${r.id}" data-date="${date}" ${dn?'checked':''} aria-label="${esc(t('gymDone'))}">`:''}<div class="body"><div class="tt">${esc(rname(r))}</div><div class="meta"><span class="chip low">${esc(t('routine'))} · ${esc(t('rt_'+r.type))}</span></div></div></div></div>`}
     else{const x=i.x;const g=goalOf(x);
@@ -572,7 +603,7 @@ VIEWS.dashboard=()=>{
   const greet=t(hr<12?'gm':hr<17?'ga':'ge')+(S.profile.name?(L==='ar'?' يا ':', ')+S.profile.name:'');
   const tp=top3(td);const C=2*Math.PI*52;
   $('#heroSlot').innerHTML=`<section class="hero"><div class="wrap herog">
-  <div><p class="sub" style="margin:0 0 6px">${esc(greet)}</p><h1>${esc(fmtD(td,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</h1>
+  <div><div class="row" style="justify-content:space-between"><p class="sub" style="margin:0">${esc(greet)}</p><a class="btn sm" href="#brief" style="background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff">☀️ ${esc(t('briefBtn'))}</a></div><h1>${esc(fmtD(td,{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}</h1>
   <div class="ringrow"><div class="ring" role="img" aria-label="${esc(t('dayProgress'))} ${pct(dp.p)}"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="#6f9bff" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-dp.p)}" style="transition:stroke-dashoffset .6s"/></svg><b>${pct(dp.p)}</b></div>
   <div class="ringtxt"><strong>${esc(t('dayProgress'))}</strong><span>${esc(t('doneOf',{a:nf(dp.dn),b:nf(dp.tot)}))}</span><span>${esc(t('tasksL'))}: ${nf(dp.ts.filter(x=>x.status==='done').length)}/${nf(dp.ts.length)} · ${esc(t('habitsL'))}: ${nf(dp.hs.filter(h=>habitDone(h,td)).length)}/${nf(dp.hs.length)}</span></div></div></div>
   <div class="top3"><h2>${esc(t('top3'))}</h2>${tp.length?tp.map((p,i)=>`<div class="p3 ${p.x.status==='done'?'done':''}"><span class="n">${nf(i+1)}</span><div><div class="tt">${esc(p.x.title)}</div><div class="why">${p.x.start?fmtT(p.x.start)+' · ':''}${esc(p.why.join(L==='ar'?' · ':' · '))}</div></div><input type="checkbox" data-act="tdone" data-id="${p.x.id}" ${p.x.status==='done'?'checked':''} aria-label="${esc(t('st_done'))}"></div>`).join(''):`<div class="empty3">${esc(t('top3Empty'))}</div>`}</div>
@@ -660,6 +691,102 @@ function taskForm(x,preset={}){
     };
   });
 }
+/* ===== Google Calendar link (Claude version only) ===== */
+const GC='Google Calendar',MARK='LIFE OS ·';
+let mcpP=null;const getMcp=()=>{if(!window.claude?.use)return Promise.resolve(null);return mcpP||(mcpP=claude.use('mcp').catch(()=>null))};
+let CAL=(()=>{try{return JSON.parse(localStorage.getItem('lifeos.cal')||'null')||{ev:[],at:0}}catch(e){return{ev:[],at:0}}})();
+let calErrCode='',calUnsub=null,gSyncing=false,gLast=0;
+function parseEv(e){if(!e||e.status==='cancelled'||typeof e!=='object')return null;if(String(e.description||'').includes(MARK))return null;if(Object.values(S.gmap||{}).some(m=>m.id===e.id))return null;
+  const title=String(e.summary||'—').slice(0,200);const link=/^https:\/\//.test(e.htmlLink||'')?String(e.htmlLink):'';
+  if(e.start?.dateTime){const a=new Date(e.start.dateTime),b=new Date(e.end?.dateTime||e.start.dateTime);if(isNaN(a))return null;return{id:String(e.id),title,date:ymd(a),s:a.getHours()*60+a.getMinutes(),e:ymd(b)===ymd(a)?Math.max(a.getHours()*60+a.getMinutes()+5,b.getHours()*60+b.getMinutes()):1440,busy:e.transparency!=='transparent'&&e.availability!=='AVAILABILITY_FREE',link}}
+  if(e.start?.date)return{id:String(e.id),title,date:String(e.start.date),end:String(e.end?.date||e.start.date),allDay:true,link};return null}
+function calFor(date){return CAL.ev.filter(x=>!x.allDay&&x.date===date).sort((a,b)=>a.s-b.s)}
+function calAllDay(date){return CAL.ev.filter(x=>x.allDay&&x.date<=date&&(x.end>date||x.end===x.date&&x.date===date))}
+const softRender=()=>{if(!$('#ov')&&!document.activeElement?.matches?.('textarea,input,select'))render()};
+async function initCal(){const m=await getMcp();if(!m||!S.settings.gcal)return;const td=today();
+  calUnsub?.();calUnsub=m.watchTool(GC,'list_events',{startTime:addDays(td,-1)+'T00:00:00',endTime:addDays(td,8)+'T00:00:00',orderBy:'startTime',pageSize:250},ev=>{
+    if(ev.type==='data'){const p=ev.result?.payload;const list=Array.isArray(p?.events)?p.events:Array.isArray(p)?p:[];CAL={ev:list.map(parseEv).filter(Boolean),at:ev.result?.cache?.storedAt||Date.now()};calErrCode='';try{localStorage.setItem('lifeos.cal',JSON.stringify(CAL))}catch(e){}softRender()}
+    else{calErrCode=ev.error?.code||'error';if(['needs_reauth','server_not_connected','blocked_by_policy','approval_required','not_in_manifest','held_export'].includes(calErrCode))CAL={ev:[],at:0};softRender()}},{refetchInterval:600000})}
+function calErr(e){const c=e?.code||'';return t(c==='needs_reauth'?'gcE_reauth':c==='server_not_connected'||c==='selection_required'?'gcE_conn':['approval_required','not_in_manifest','blocked_by_policy','not_granted'].includes(c)?'gcE_allow':'gcE_other',{x:c||e?.message||'?'})}
+async function gcConnect(){const m=await getMcp();if(!m)return toast(t('gcClaudeOnly'));const td=today();
+  try{await m.callTool(GC,'list_events',{startTime:td+'T00:00:00',endTime:addDays(td,1)+'T00:00:00',pageSize:5});S.settings.gcal=true;persist(true);initCal();await syncCal(true)}catch(e){calErrCode=e?.code||'';toast(calErr(e));render()}}
+async function gcDisconnect(){S.settings.gcal=false;calUnsub?.();calUnsub=null;const m=await getMcp();let n=0;
+  if(m){for(const k of Object.keys(S.gmap||{})){const g=S.gmap[k];if(localDT(g.start)>new Date()){try{await m.callTool(GC,'delete_event',{eventId:g.id,notificationLevel:'NONE'});n++}catch(e){if(e?.code!=='tool_error'){toast(calErr(e));break}}}delete S.gmap[k]}}
+  CAL={ev:[],at:0};try{localStorage.removeItem('lifeos.cal')}catch(e){}persist(true);render();toast(t('gcRemoved'))}
+const localDT=v=>{const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]):new Date(0)};
+const hashStr=x=>{let h=5381;for(let i=0;i<x.length;i++)h=(h*33^x.charCodeAt(i))>>>0;return h.toString(36)};
+function wantEvents(){const out={};const td=today(),now=new Date();const bt=S.settings.briefTime;
+  for(let i=0;i<7;i++){const d=addDays(td,i);
+    if(/^\d{2}:\d{2}$/.test(bt)&&localDT(d+'T'+bt)>now){const bm=toMin(bt);out['b:'+d]={summary:L==='ar'?'☀️ يومك — LIFE OS':'☀️ Your day — LIFE OS',start:d+'T'+bt+':00',end:d+'T'+toHM(Math.min(bm+15,1439))+':00',description:briefText(d),rem:0}}
+    for(const x of tasksFor(d)){if(!isOpen(x)||!(x.priority==='high'||x.flex===false||x.top))continue;if(localDT(d+'T'+x.start)<=now)continue;
+      out['t:'+x.id]={summary:'📌 '+x.title,start:d+'T'+x.start+':00',end:d+'T'+x.end+':00',description:MARK+' '+(L==='ar'?'مهمة من LIFE OS':'Task from LIFE OS')+'\n'+CLAUDE_URL+'#planner',rem:+S.settings.remindMin||0}}}
+  return out}
+async function syncCal(manual){if(gSyncing||!S.settings.gcal||!IN_CLAUDE)return;const m=await getMcp();if(!m)return;gSyncing=true;if(manual&&cur==='prefs')render();
+  try{const want=wantEvents();S.gmap=S.gmap||{};
+    for(const k in want){const w=want[k];const h=hashStr(JSON.stringify(w));const g=S.gmap[k];if(g&&g.h===h)continue;
+      const body={summary:w.summary,startTime:w.start,endTime:w.end,description:w.description,overrideReminders:[{method:'popup',minutes:w.rem}],notificationLevel:'NONE'};
+      if(g){try{await m.callTool(GC,'update_event',{eventId:g.id,...body});S.gmap[k]={id:g.id,h,start:w.start};continue}catch(e){if(e?.code!=='tool_error')throw e}}
+      const r=await m.callTool(GC,'create_event',body);const p=r?.payload||{};const id=p.id||p.event?.id||p.eventId;if(id)S.gmap[k]={id:String(id),h,start:w.start}}
+    for(const k of Object.keys(S.gmap)){if(want[k])continue;const g=S.gmap[k];if(localDT(g.start)>new Date()){try{await m.callTool(GC,'delete_event',{eventId:g.id,notificationLevel:'NONE'})}catch(e){if(e?.code!=='tool_error')throw e}}delete S.gmap[k]}
+    gLast=Date.now();calErrCode='';persist(true);if(manual)toast(t('gcDone'));m.invalidate?.(GC,'list_events').catch(()=>{})}
+  catch(e){calErrCode=e?.code||'error';if(manual)toast(calErr(e))}finally{gSyncing=false;if(cur==='prefs')softRender()}}
+function briefSettingsHTML(){const s=S.settings;const n=Object.keys(S.gmap||{}).length;
+  return `<section class="card" style="grid-column:1/-1"><div class="ch"><h2>☀️ ${esc(t('briefSet'))}</h2><a class="btn sm" href="#brief">${esc(t('brief'))}</a></div>
+  <div class="fg two"><div><label for="briefTime">${esc(t('briefTime'))}</label><input type="time" id="briefTime" data-set="briefTime" value="${esc(s.briefTime||'')}" min="04:00" max="23:30"></div>
+  <div><label for="briefAuto">${esc(t('briefAuto'))}</label><select id="briefAuto" data-set="briefAuto">${opt(['on','off'],s.briefAuto!==false?'on':'off',v=>t(v))}</select></div></div>
+  <h3 style="margin:18px 0 6px">${esc(t('gcT'))}</h3><p class="small muted" style="margin-bottom:10px">${esc(t('gcP'))}</p>
+  ${IN_CLAUDE?`${calErrCode?`<p class="alert warn">${esc(calErr({code:calErrCode}))}</p>`:''}${s.gcal?`<p class="alert ok">${esc(gSyncing?t('gcSyncing'):t('gcLast',{t:gLast?fmtT(toHM(new Date(gLast).getHours()*60+new Date(gLast).getMinutes())):'—',n:nf(n)}))}</p>
+   <div class="fg two"><div><label for="remindMin">${esc(t('gcRem'))}</label><select id="remindMin" data-set="remindMin">${[0,5,10,15,30,60].map(v=>`<option value="${v}" ${+s.remindMin===v?'selected':''}>${esc(v?t('gcBefore',{n:nf(v)}):t('gcAt'))}</option>`).join('')}</select></div></div>
+   <div class="row" style="margin-top:10px"><button class="btn pri" data-act="gcSync" ${gSyncing?'disabled':''}>${esc(t('gcSync'))}</button><span class="sp"></span><button class="btn danger" data-act="gcOff">${esc(t('gcOff'))}</button></div>`
+   :`<button class="btn pri" data-act="gcOn">${esc(t('gcOn'))}</button>`}`
+  :`<p class="alert info"><span class="sp">${esc(t('gcClaudeOnly'))}</span></p><h3 style="margin:16px 0 6px">${esc(t('linkT'))}</h3><p class="small" style="margin-bottom:10px">${esc(t('linkP'))}</p><div class="row"><button class="btn" data-act="exportJ">${esc(t('exportJ'))}</button><a class="btn pri" href="${CLAUDE_URL}" target="_blank" rel="noopener">${esc(t('openClaude'))}</a></div>
+   <div style="margin-top:12px"><label for="launchClaude">${esc(t('launchClaude'))}</label><select id="launchClaude" data-set="launchClaude" style="width:auto">${opt(['off','on'],s.launchClaude?'on':'off',v=>t(v))}</select></div>`}</section>`}
+/* ===== Morning brief ===== */
+function itemsOf(date){const a=[];for(const r of routinesFor(date))a.push({k:'r',key:'r:'+r.id,title:rname(r),type:r.type,s:toMin(r.start),e:toMin(r.end)});
+  for(const x of tasksFor(date))a.push({k:'t',key:'t:'+x.title.trim().toLowerCase(),title:x.title,s:toMin(x.start),e:toMin(x.end),x,imp:x.priority==='high'||x.flex===false||!!x.top});
+  for(const c of calFor(date))a.push({k:'c',key:'c:'+c.title.trim().toLowerCase()+':'+c.s,title:c.title,s:c.s,e:c.e,c});return a.sort((p,q)=>p.s-q.s)}
+function briefData(date){const T=itemsOf(date),Y=itemsOf(addDays(date,-1));const yk=new Set(Y.map(i=>i.key)),tk=new Set(T.map(i=>i.key));
+  const nw=T.filter(i=>!yk.has(i.key)&&(i.k!=='t'||i.imp)&&!(i.k==='r'&&['meal','break'].includes(i.type)));
+  const gone=Y.filter(i=>i.k==='r'&&!tk.has(i.key)&&!['meal','break'].includes(i.type)&&!T.some(j=>j.k==='r'&&j.type===i.type));
+  const nwF=nw.filter(i=>!(i.k==='r'&&Y.some(j=>j.k==='r'&&j.type===i.type&&j.s===i.s)));
+  const first=T.find(i=>!(i.k==='r'&&['meal','break'].includes(i.type)));
+  return{T,nw:nwF,gone,first,top:top3(date),habits:S.habits.filter(h=>!h.archived&&habitDue(h,date))}}
+function artKind(i){if(i.k==='r')return{work:'work',meal:'meal',gym:'gym',walk:'walk',family:'family',learning:'learn',project:'project',commit:'cal',break:'rest'}[i.type]||'cal';
+  const s=normD(i.title).toLowerCase();const K=[[/جيم|تمرين|gym|workout|training/,'gym'],[/مشي|walk|جري|run\b/,'walk'],[/اجتماع|ميتنج|ميتينج|meeting|مقابلة|interview|review meeting/,'meet'],[/حضور|check.?in|unifire|بصمة/,'clock'],[/كلم|اكلم|أكلم|اتصل|مكالمة|\bcall\b|phone|تليفون/,'call'],[/موقع|site|معاينة|استلام|inspection|تسليم/,'site'],[/دكتور|طبيب|doctor|clinic|دوا|علاج|تحاليل|dentist/,'health'],[/فلوس|فاتورة|ادفع|أدفع|قسط|بنك|bank|\bpay|bill|ميزانية|budget|شقة|apartment/,'money'],[/قراية|قراءة|اقرا|كورس|مذاكرة|study|read|course|pmp|امتحان|exam|كتاب|book/,'learn'],[/الوالدة|الوالد|ماما|بابا|الأولاد|العيال|family|أسرة|اسرة|خروجة|زيارة|مراتي|wife|kids/,'family'],[/غدا|عشا|فطار|اكل|أكل|lunch|dinner|breakfast/,'meal'],[/مشروع|project|منتج|startup|boq|submittal|تقرير|report|رسومات|drawing/,'work']];
+  for(const[r,k]of K)if(r.test(s))return k;const c=i.x?taskCat(i.x):'';return{health:'health',finance:'money',learning:'learn',projects:'project',family:'family',career:'work'}[c]||'cal'}
+const ARTC={gym:['#ff9a6b','#e0503a'],walk:['#45d0ae','#0c8f78'],meet:['#7b97ff','#2d55dc'],call:['#5dc0ff','#1877cf'],site:['#ffc857','#dd8a12'],health:['#ff86a2','#d9416a'],money:['#52d0a5','#138461'],learn:['#ffbd59','#cf7f06'],family:['#ff96b6','#d74f78'],meal:['#ffb876','#de7127'],project:['#a48dff','#6447e0'],work:['#6990ff','#2448bf'],rest:['#97b9ff','#5276d0'],cal:['#82a8ff','#3a60da'],clock:['#86b4ff','#2d5fd0']};
+let artN=0;
+function art(k){const[c1,c2]=ARTC[k]||ARTC.cal;const id='ag'+(++artN);const W='#fff';const C=c2;
+  const S2={gym:`<rect x="40" y="56" width="80" height="8" rx="4" fill="${W}"/><rect x="28" y="38" width="13" height="44" rx="4" fill="${W}"/><rect x="17" y="45" width="11" height="30" rx="3" fill="${W}" opacity=".8"/><rect x="119" y="38" width="13" height="44" rx="4" fill="${W}"/><rect x="132" y="45" width="11" height="30" rx="3" fill="${W}" opacity=".8"/>`,
+   walk:`<path d="M28 80c0-10 8-16 18-16l20-3 10-15c4-5 12-4 14 2l5 13 24 7c10 3 13 8 13 14v4H28z" fill="${W}"/><path d="M34 74h96" stroke="${C}" stroke-width="3" opacity=".35"/><g fill="${W}" opacity=".7"><circle cx="40" cy="98" r="3"/><circle cx="56" cy="98" r="3"/><circle cx="72" cy="98" r="3"/><circle cx="88" cy="98" r="3"/><circle cx="104" cy="98" r="3"/></g>`,
+   meet:`<g fill="${W}"><circle cx="48" cy="46" r="10" opacity=".85"/><circle cx="80" cy="40" r="11"/><circle cx="112" cy="46" r="10" opacity=".85"/><path d="M34 76c0-13 6-20 14-20s14 7 14 20z" opacity=".85"/><path d="M64 74c0-15 7-22 16-22s16 7 16 22z"/><path d="M98 76c0-13 6-20 14-20s14 7 14 20z" opacity=".85"/></g><ellipse cx="80" cy="84" rx="56" ry="12" fill="${W}"/><ellipse cx="80" cy="82" rx="44" ry="6" fill="${C}" opacity=".2"/>`,
+   call:`<rect x="58" y="22" width="44" height="78" rx="9" fill="${W}"/><rect x="64" y="32" width="32" height="54" rx="3" fill="${C}" opacity=".35"/><circle cx="80" cy="93" r="3" fill="${C}"/><path d="M112 46a14 14 0 0 1 0 28M121 37a27 27 0 0 1 0 46" stroke="${W}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+   site:`<rect x="20" y="94" width="120" height="4" rx="2" fill="${W}" opacity=".6"/><path d="M44 78a36 32 0 0 1 72 0z" fill="${W}"/><rect x="34" y="76" width="92" height="9" rx="4.5" fill="${W}"/><rect x="76" y="44" width="8" height="26" rx="3" fill="${C}" opacity=".35"/>`,
+   health:`<path d="M80 98S38 74 38 50a19 19 0 0 1 42-6 19 19 0 0 1 42 6c0 24-42 48-42 48z" fill="${W}"/><path d="M48 62h17l6-11 9 21 6-10h26" stroke="${C}" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`,
+   money:`<g fill="${W}"><ellipse cx="80" cy="90" rx="34" ry="9"/><rect x="46" y="72" width="68" height="18"/><ellipse cx="80" cy="72" rx="34" ry="9" opacity=".9"/><rect x="46" y="54" width="68" height="18"/><ellipse cx="80" cy="54" rx="34" ry="9"/></g><ellipse cx="80" cy="54" rx="22" ry="5" fill="${C}" opacity=".25"/><path d="M50 72v16M110 72v16" stroke="${C}" stroke-width="2" opacity=".3"/>`,
+   learn:`<path d="M80 42c-15-9-31-9-48-4v54c17-5 33-5 48 4z" fill="${W}"/><path d="M80 42c15-9 31-9 48-4v54c-17-5-33-5-48 4z" fill="${W}" opacity=".85"/><path d="M42 56h28M42 66h28M42 76h20M90 56h28M90 66h28M90 76h20" stroke="${C}" stroke-width="3" stroke-linecap="round" opacity=".45"/>`,
+   family:`<path d="M38 64l42-34 42 34v34H38z" fill="${W}"/><rect x="34" y="60" width="92" height="6" rx="3" fill="${W}" opacity=".7"/><path d="M80 88s-15-9-15-18a7.5 7.5 0 0 1 15-2 7.5 7.5 0 0 1 15 2c0 9-15 18-15 18z" fill="${C}"/>`,
+   meal:`<circle cx="80" cy="62" r="31" fill="${W}"/><circle cx="80" cy="62" r="20" fill="none" stroke="${C}" stroke-width="3" opacity=".35"/><path d="M36 32v20a5 5 0 0 0 10 0V32M41 52v40" stroke="${W}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M122 32c-8 6-8 24 0 28v32" stroke="${W}" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+   project:`<rect x="40" y="32" width="80" height="52" rx="6" fill="${W}"/><rect x="47" y="39" width="66" height="38" rx="2" fill="${C}" opacity=".35"/><path d="M55 64l12-12 10 9 16-16" stroke="${W}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 90h104l-8 9H36z" fill="${W}"/>`,
+   work:`<path d="M64 46v-8a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v8" stroke="${W}" stroke-width="6" fill="none"/><rect x="34" y="46" width="92" height="56" rx="9" fill="${W}"/><rect x="34" y="66" width="92" height="6" fill="${C}" opacity=".3"/><rect x="74" y="62" width="12" height="14" rx="3" fill="${C}" opacity=".6"/>`,
+   rest:`<path d="M48 56h54v22a18 18 0 0 1-18 18H66a18 18 0 0 1-18-18z" fill="${W}"/><path d="M102 62h7a10 10 0 0 1 0 20h-7" stroke="${W}" stroke-width="5" fill="none"/><path d="M64 46c-4-6 4-9 0-15M78 46c-4-6 4-9 0-15M92 46c-4-6 4-9 0-15" stroke="${W}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>`,
+   cal:`<rect x="42" y="30" width="76" height="70" rx="9" fill="${W}"/><path d="M42 39a9 9 0 0 1 9-9h58a9 9 0 0 1 9 9v10H42z" fill="${C}" opacity=".55"/><rect x="58" y="22" width="6" height="16" rx="3" fill="${W}"/><rect x="96" y="22" width="6" height="16" rx="3" fill="${W}"/><g fill="${C}" opacity=".5"><circle cx="62" cy="64" r="5"/><circle cx="80" cy="64" r="5"/><circle cx="98" cy="64" r="5"/><circle cx="62" cy="82" r="5"/></g><circle cx="80" cy="82" r="7" fill="${C}"/>`,
+   clock:`<circle cx="80" cy="62" r="34" fill="${W}"/><circle cx="80" cy="62" r="27" fill="none" stroke="${C}" stroke-width="2" opacity=".3"/><path d="M80 42v20l14 10" stroke="${C}" stroke-width="5" fill="none" stroke-linecap="round"/>`};
+  return `<svg viewBox="0 0 160 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="160" height="120" fill="url(#${id})"/><circle cx="150" cy="6" r="46" fill="#fff" opacity=".12"/><circle cx="6" cy="120" r="34" fill="#000" opacity=".06"/>${S2[k]||S2.cal}</svg>`}
+function briefText(date){const B=briefData(date);const ln=[MARK+' '+fmtD(date,{weekday:'long',day:'numeric',month:'long'})];
+  ln.push((B.first?t('firstAppt')+': '+fmtT(toHM(B.first.s))+' — '+B.first.title:t('noAppt')));
+  if(B.nw.length||B.gone.length){ln.push('',t('diffT')+':');B.nw.slice(0,6).forEach(i=>ln.push('• '+fmtT(toHM(i.s))+' '+i.title));B.gone.forEach(i=>ln.push('• '+t('goneTag')+': '+i.title))}
+  if(B.top.length){ln.push('',t('top3')+':');B.top.forEach((p,n)=>ln.push(nf(n+1)+'. '+p.x.title+(p.x.start?' ('+fmtT(p.x.start)+')':'')))}
+  ln.push('',t('brief')+': '+CLAUDE_URL+'#brief');return ln.join('\n')}
+VIEWS.brief=()=>{const td=today();try{localStorage.setItem('lifeos.briefSeen',td)}catch(e){}const B=briefData(td);
+  const nm=S.profile.name?(L==='ar'?' يا ':', ')+S.profile.name:'';const appts=B.T.filter(i=>i.k==='c'||(i.k==='t'&&i.x.flex===false)).length;
+  const card=(i,tag,cls)=>`<article class="bc ${cls||''}"><div class="bart">${art(artKind(i))}</div><div class="bbody"><div class="btime">${fmtT(toHM(i.s))}${i.e&&i.e<1440?' – '+fmtT(toHM(i.e)):''}</div><h3>${esc(i.title)}</h3><div class="meta"><span class="chip ${cls==='gone'?'low':'med'}">${esc(tag)}</span>${i.k==='c'?`<span class="chip low">${esc(t('gcalTag'))}</span>`:''}${i.x?priChip(i.x.priority):''}</div></div></article>`;
+  $('#heroSlot').innerHTML=`<section class="hero"><div class="wrap"><p class="sub" style="margin:0 0 4px">☀️ ${esc(t('briefHi',{n:nm}))}</p><h1>${esc(t('briefOf',{d:fmtD(td,{weekday:'long',day:'numeric',month:'long'})}))}</h1>
+   <div class="bfirst">${B.first?`<div class="bart sm">${art(artKind(B.first))}</div><div><span>${esc(t('firstAppt'))}</span><b>${fmtT(toHM(B.first.s))}</b><span class="bt">${esc(B.first.title)}</span></div>`:`<div><b style="font-size:22px">${esc(t('noAppt'))}</b></div>`}</div>
+   <p class="sub">${esc(t('dayCount',{a:nf(appts),b:nf(allFor(td).length),c:nf(B.habits.length)}))}</p></div></section>`;
+  return `<section style="margin-bottom:22px"><div class="ch"><h2>${esc(t('diffT'))}</h2></div>${B.nw.length||B.gone.length?`<div class="bcards">${B.nw.map(i=>card(i,t('newTag'))).join('')}${B.gone.map(i=>card(i,t('goneTag'),'gone')).join('')}</div>`:`<p class="muted">${esc(t('diffNone'))}</p>`}</section>
+  <div class="grid g2"><section class="card"><div class="ch"><h2>${esc(t('top3'))}</h2></div>${B.top.length?B.top.map((p,n)=>`<div class="li"><div class="bart xs">${art(artKind({k:'t',title:p.x.title,x:p.x}))}</div><div class="body"><div class="tt">${nf(n+1)}. ${esc(p.x.title)}</div><div class="small muted">${p.x.start?fmtT(p.x.start)+' · ':''}${esc(p.why.join(' · '))}</div></div></div>`).join(''):`<p class="muted">${esc(t('top3Empty'))}</p>`}</section>
+  <section class="card"><div class="ch"><h2>${esc(t('timeline'))}</h2><a class="btn sm pri" href="#dashboard">${esc(t('openDay'))}</a></div>${timelineHTML(td,true)}</section></div>`};
 const DURS=[10,15,20,30,45,60,75,90,120,150,180,240,300,360];
 const durOpts=v=>{const a=DURS.includes(v)?DURS:[...DURS,v].sort((x,y)=>x-y);return a.map(m=>`<option value="${m}" ${m===v?'selected':''}>${esc(dur(m))}</option>`).join('')};
 function padSlot(date,d,after,exId,pad){const[w,sl]=awakeWin();for(let s=Math.max(w,Math.ceil(after/5)*5);s+d<=sl;s+=5){const a=Math.max(w,s-pad),b=Math.min(sl,s+d+pad);if(!conflicts(date,a,b,exId).length)return s}return freeSlot(date,d,after,exId)}
@@ -922,6 +1049,7 @@ async function aiReport(lang){const s=await getSample();if(!s)return toast(t('ai
 VIEWS.prefs=()=>{const s=S.settings;const sel=(id,arr,v,lab)=>`<select id="${id}" data-set="${id}">${opt(arr,v,lab)}</select>`;
   const rt=S.profile.routines.slice().sort((a,b)=>toMin(a.start)-toMin(b.start));
   return `<div class="pagehead"><h1>${esc(t('prefs'))}</h1></div><div class="grid g2e">
+  ${briefSettingsHTML()}
   ${IN_CLAUDE?'':`<section class="card" style="grid-column:1/-1"><div class="ch"><h2>${esc(t('installT'))}</h2>${installEvt?`<button class="btn sm pri" data-act="install">${esc(t('installBtn'))}</button>`:''}</div>${STANDALONE?`<p class="alert ok">${esc(t('installed'))}</p>`:`<ul><li>${esc(t('installAndroid'))}</li><li>${esc(t('installIos'))}</li></ul>`}<p class="small muted">${esc(t('installNote'))}</p></section>`}
 
   <section class="card"><div class="fg two"><div><label for="lang">${esc(t('lang'))}</label>${sel('lang',['ar','en'],s.lang,v=>v==='ar'?'العربية':'English')}</div><div><label for="theme">${esc(t('theme'))}</label>${sel('theme',['auto','light','dark'],s.theme,v=>t('th_'+v))}</div>
@@ -932,7 +1060,7 @@ VIEWS.prefs=()=>{const s=S.settings;const sel=(id,arr,v,lab)=>`<select id="${id}
   <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>${esc(t('title'))}</th><th>${esc(t('repeatDays'))}</th><th class="n">${esc(t('start'))}</th><th class="n">${esc(t('end'))}</th></tr></thead><tbody>${rt.map(r=>`<tr><td data-l="${esc(t('title'))}">${esc(rname(r))}</td><td data-l="${esc(t('repeatDays'))}">${esc(r.days.map(d=>wdName(d)).join(' '))}</td><td class="n" data-l="${esc(t('start'))}">${fmtT(r.start)}</td><td class="n" data-l="${esc(t('end'))}">${fmtT(r.end)}</td></tr>`).join('')||`<tr><td colspan="4" class="muted">${esc(t('none'))}</td></tr>`}</tbody></table></div></section>
   <section class="card full" style="grid-column:1/-1"><div class="ch"><h2>${esc(t('dataT'))}</h2></div><p class="alert ${storeMode==='cloud'?'ok':storeMode==='local'?'info':'warn'}">${esc(t(storeMode==='cloud'?'st_cloud':storeMode==='local'?'st_local':'st_none'))}</p>
   <div class="row"><button class="btn" data-act="exportJ">${esc(t('exportJ'))}</button><button class="btn" data-act="exportC">${esc(t('exportC'))}</button><label class="btn" style="margin:0;color:var(--ink)" for="impF">${esc(t('importJ'))}</label><input type="file" id="impF" accept=".json,application/json" class="hide">${S.sample?`<button class="btn pri" data-act="clearSample">${esc(t('clearSample'))}</button>`:''}<span class="sp"></span><button class="btn danger" data-act="resetAll">${esc(t('resetAll'))}</button></div></section></div>`};
-AFTER.prefs=()=>{$$('[data-set]').forEach(el=>el.onchange=()=>{const k=el.dataset.set;let v=el.value;if(k==='weekStart')v=+v;if(k==='remind')v=v==='on';S.settings[k]=v;persist();applyLang();render()});
+AFTER.prefs=()=>{$$('[data-set]').forEach(el=>el.onchange=()=>{const k=el.dataset.set;let v=el.value;if(k==='weekStart'||k==='remindMin')v=+v;if(k==='remind'||k==='briefAuto'||k==='launchClaude')v=v==='on';if(k==='briefTime'&&!/^\d{2}:\d{2}$/.test(v))return;S.settings[k]=v;persist();applyLang();render()});
   $('#impF').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(txt=>{let o;try{o=JSON.parse(txt)}catch(_){return toast(t('importBad'))}if(!o||!Array.isArray(o.goals)||!Array.isArray(o.tasks))return toast(t('importBad'));ask(t('importQ'),()=>{snapshot();const lang=S.settings.lang;S=fix(o);S.settings.lang=lang;persist();applyLang();render();toast(t('importOk'),{label:t('undo'),fn:undo})})})}};
 async function saveFile(name,data,mime){let dl=null;try{dl=window.claude?.use?await claude.use('downloads'):null}catch(e){}if(dl){try{await dl.save({filename:name,data});return}catch(e){if(e?.code==='cancelled'||e?.code==='declined')return}}
   if(!IN_CLAUDE){try{const u=URL.createObjectURL(new Blob([data],{type:mime||'application/octet-stream'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return}catch(e){}}
@@ -1029,6 +1157,10 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(
   case'resetAll':ask(t('resetQ'),()=>{const st=S.settings;S=blank();S.settings=st;ob=null;persist();location.hash='setup';route()});break;
   case'notif':if(!('Notification'in window))return toast(t('notifNo'));try{Notification.requestPermission().then(p=>toast(t(p==='granted'?'notifOn':'notifNo')),()=>toast(t('notifNo')))}catch(err){toast(t('notifNo'))}break;
   case'loadSample':loadSample();break;
+  case'gcOn':gcConnect();break;
+  case'gcOff':ask(t('gcOff')+'?',()=>gcDisconnect());break;
+  case'gcSync':syncCal(true);break;
+  case'useLocal':S.settings.launchClaude=false;persist();location.hash='dashboard';route();break;
   case'qaPrev':qaPreview(a.dataset.date);break;
   case'qaGo':qaGo();break;
   case'qaX':qa=null;render();break;
@@ -1068,7 +1200,10 @@ window.addEventListener('hashchange',route);
 
 /* ================= boot ================= */
 const saved=lsGet();if(saved)S=fix(saved);else{try{const l=localStorage.getItem('lifeos.lang');if(l)S.settings.lang=l}catch(e){}}
-applyLang();route();initCloud();
+const bootBrief=()=>{try{if(S.settings.briefAuto!==false&&(S.onboarded||S.sample)&&localStorage.getItem('lifeos.briefSeen')!==today()&&(!location.hash||location.hash==='#dashboard'))location.replace('#brief')}catch(e){}};
+if(!IN_CLAUDE&&STANDALONE&&S.settings.launchClaude){$('#view').innerHTML=`<div class="card" style="max-width:520px;margin:40px auto;text-align:center"><h2>${esc(t('launching'))}</h2><p style="margin:16px 0"><a class="btn pri" href="${CLAUDE_URL}">LIFE OS · Claude</a></p><button class="btn ghost" data-act="useLocal">${esc(t('useLocal'))}</button></div>`;setTimeout(()=>{location.href=CLAUDE_URL},600)}
+else{bootBrief();applyLang();route()}
+initCloud().then(()=>{if(S.settings.gcal&&IN_CLAUDE){initCal();syncCal(false)}});
 if(!IN_CLAUDE&&'serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast(t('updateReady'),{label:t('reload'),fn:()=>{w.postMessage('SKIP_WAITING')}})})})}).catch(()=>{});let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()})}
 try{navigator.storage?.persist?.()}catch(e){}
 }
