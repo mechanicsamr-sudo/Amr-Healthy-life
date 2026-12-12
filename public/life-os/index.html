@@ -299,6 +299,7 @@ details summary{cursor:pointer;color:var(--blue);font-weight:600}
     <div class="tools">
       <div class="seg" role="group" aria-label="Language"><button data-act="lang" data-v="ar" id="lar">العربية</button><button data-act="lang" data-v="en" id="len">English</button></div>
       <button class="iconbtn" data-act="theme" id="themeBtn" aria-label="Theme"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg></button>
+      <a class="iconbtn" href="#prefs" id="prefsBtn" aria-label="Settings" title="Settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></a>
     </div>
   </div>
 </header>
@@ -547,7 +548,7 @@ let cur='dashboard';let pDate=today(),pMode='day',pFilt={st:'',pr:'',cat:''},gFi
 let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(cur==='prefs')render()});window.addEventListener('appinstalled',()=>{installEvt=null;toast(t('installed'))});
 let initialTheme=document.documentElement.getAttribute('data-theme');
 function applyTheme(){const th=S.settings.theme;const r=document.documentElement;if(th==='auto'){initialTheme?r.setAttribute('data-theme',initialTheme):r.removeAttribute('data-theme')}else r.setAttribute('data-theme',th);$('#themeBtn').innerHTML=ico(th==='dark'?'moon':th==='light'?'sun':'auto');$('#themeBtn').title=t('theme')+': '+t('th_'+th)}
-function applyLang(){L=S.settings.lang==='en'?'en':'ar';const r=document.documentElement;r.lang=L;r.dir=L==='ar'?'rtl':'ltr';$('#tagline').textContent=t('tagline');$('#q').placeholder=t('search');$('#lar').classList.toggle('on',L==='ar');$('#len').classList.toggle('on',L==='en');applyTheme()}
+function applyLang(){L=S.settings.lang==='en'?'en':'ar';const pb=document.getElementById('prefsBtn');if(pb){pb.setAttribute('aria-label',t('prefs'));pb.title=t('prefs')}const r=document.documentElement;r.lang=L;r.dir=L==='ar'?'rtl':'ltr';$('#tagline').textContent=t('tagline');$('#q').placeholder=t('search');$('#lar').classList.toggle('on',L==='ar');$('#len').classList.toggle('on',L==='en');applyTheme()}
 function chrome(){
   const links=ROUTES.map(r=>`<a href="#${r}" class="${cur===r?'on':''}">${esc(t(r))}</a>`).join('');
   $('#nav').innerHTML=links;
