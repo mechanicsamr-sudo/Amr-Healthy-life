@@ -839,7 +839,7 @@ async function mvShare(){const j=JSON.stringify(S,null,2);const name=`life-os-ba
   try{const f=new File([j],name,{type:'application/json'});if(navigator.canShare?.({files:[f]})){await navigator.share({files:[f],title:'LIFE OS'});return}}catch(e){if(e?.name==='AbortError')return}
   saveFile(name,j,'application/json')}
 /* ===== What's new + guided tour ===== */
-const APP_VER='2026-12-12';
+const APP_VER='2026-12-12.2';
 function tourSteps(){return[
   {r:'dashboard',sel:'.qa',k:'wn1'},
   {r:'dashboard',sel:'a[href="#brief"]',k:'wn2'},
@@ -864,7 +864,7 @@ function tourShow(i){const st=tourSteps();if(i<0)i=0;if(i>=st.length)return tour
       <div class="row"><button class="btn sm ghost" data-act="tourSkip">${esc(t('tSkip'))}</button><span class="sp"></span>${i?`<button class="btn sm" data-act="tourBack">${esc(t('tBack'))}</button>`:''}<button class="btn sm pri" data-act="tourNext">${esc(t(i===st.length-1?'tDone':'tNext'))}</button></div></div>`},120)},cur!==x.r?350:30)}
 const lsG=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsS=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function checkWhatsNew(){const last=lsG('lifeos.ver');if(last===APP_VER)return;
-  if(!S.onboarded||S.sample){lsS('lifeos.ver',APP_VER);return}
+  if(!S.onboarded&&!S.sample){lsS('lifeos.ver',APP_VER);return}
   setTimeout(()=>{if($('#ov'))return;if(lsG('lifeos.updAck')===APP_VER){lsS('lifeos.ver',APP_VER);whatsNew()}
     else modal(`<div style="text-align:center"><div style="font-size:44px">⬆️</div><h2>${esc(t('updateReady'))}</h2><p class="small muted">${esc(t('wnT'))}: ${esc(tourSteps().map(x=>t(x.k)).join(' · '))}</p></div><div class="mfoot"><button class="btn" data-act="close">${esc(t('updLater'))}</button><button class="btn pri" data-act="updGo">${esc(t('updStart'))}</button></div>`)},600)}
 const DURS=[10,15,20,30,45,60,75,90,120,150,180,240,300,360];
@@ -1247,7 +1247,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(
   case'tourBack':tourShow(tourI-1);break;
   case'tourSkip':tourEnd();break;
   case'whatsNew':whatsNew();break;
-  case'updGo':{const b=e.target.closest('button');if(b){b.disabled=true;b.textContent=t('updating')}lsS('lifeos.updAck',APP_VER);lsS('lifeos.ver','');if(window.__updW){window.__updW.postMessage('SKIP_WAITING');setTimeout(()=>location.reload(),4000)}else setTimeout(()=>location.reload(),900);break}
+  case'updGo':{const b=e.target.closest('button');if(b){b.disabled=true;b.textContent=t('updating')}lsS('lifeos.updAck',APP_VER);lsS('lifeos.ver','');if(window.__updW){window.__updW.postMessage('SKIP_WAITING');setTimeout(()=>location.reload(),4000)}else{Promise.resolve(navigator.serviceWorker?.getRegistration?.()).then(r=>r?.update()).catch(()=>{}).finally(()=>setTimeout(()=>location.reload(),1500))}break}
   case'mvOpenM':modal(moveHTML().replace('class="card mv"','class="mv"')+`<div class="mfoot"><button class="btn" data-act="close">${esc(t('close'))}</button></div>`);break;
   case'mvShare':mvShare();break;
   case'rcGo':{const v=$('#rcTxt')?.value;if(!v?.trim())return toast(t('rcBad'));unpackData(v).then(importObj).catch(()=>toast(t('rcBad')));break}
@@ -1293,6 +1293,8 @@ window.addEventListener('hashchange',route);
 
 /* ================= boot ================= */
 const saved=lsGet();if(saved)S=fix(saved);else{try{const l=localStorage.getItem('lifeos.lang');if(l)S.settings.lang=l}catch(e){}}
+async function checkRemoteVer(){if(IN_CLAUDE||!/^https?:/.test(location.protocol))return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v>APP_VER&&!$('#ov')&&!$('#updBar'))showUpd(null)}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRemoteVer()});setTimeout(checkRemoteVer,3000);
 function showUpd(w){window.__updW=w;if($('#updBar'))return;const d=document.createElement('div');d.id='updBar';d.className='updbar';d.innerHTML=`<span class="sp">⬆️ <b>${esc(t('updateReady'))}</b></span><button class="btn sm ghost" style="color:#fff" onclick="this.parentNode.remove()">${esc(t('updLater'))}</button><button class="btn sm pri" data-act="updGo">${esc(t('updStart'))}</button>`;document.body.appendChild(d)}
 const bootBrief=()=>{try{if(S.settings.briefAuto!==false&&(S.onboarded||S.sample)&&localStorage.getItem('lifeos.briefSeen')!==today()&&(!location.hash||location.hash==='#dashboard'))location.replace('#brief')}catch(e){}};
 if(!IN_CLAUDE&&STANDALONE&&S.settings.launchClaude){$('#view').innerHTML=`<div class="card" style="max-width:520px;margin:40px auto;text-align:center"><h2>${esc(t('launching'))}</h2><p style="margin:16px 0"><a class="btn pri" href="${CLAUDE_URL}">LIFE OS · Claude</a></p><button class="btn ghost" data-act="useLocal">${esc(t('useLocal'))}</button></div>`;setTimeout(()=>{location.href=CLAUDE_URL},600)}

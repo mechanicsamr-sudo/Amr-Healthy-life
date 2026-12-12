@@ -1,5 +1,5 @@
 /* LIFE OS service worker: offline app shell, scoped to /life-os/ only. Bump VERSION on every release. */
-const VERSION = "lifeos-2026-12-12-2";
+const VERSION = "lifeos-2026-12-12-3";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png"];
 const FONT_CACHE = "lifeos-fonts";
 
@@ -28,11 +28,12 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return;
   if (req.mode === "navigate") {
     // network first so updates show; cached shell when offline
-    e.respondWith(fetch(req).then((r) => {
+    e.respondWith(fetch(req.url, { cache: "no-store", credentials: "same-origin" }).then((r) => {
       if (r.ok) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put("./index.html", copy)); }
       return r;
     }).catch(async () => (await caches.match("./index.html")) || (await caches.match("./")) || Response.error()));
     return;
   }
+  if (url.pathname.endsWith("/version.json")) return; // always from network
   e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
 });
