@@ -83,10 +83,10 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings) {
                 ReplyLanguage.MIXED to R.string.rl_mixed), ch.replyLanguage) { v -> char { it.copy(replyLanguage = v) } }
             Choice(R.string.s_reply_len, listOf(ReplyLength.SHORT to R.string.len_short, ReplyLength.BALANCED to R.string.len_balanced,
                 ReplyLength.DETAILED to R.string.len_detailed), ch.replyLength) { v -> char { it.copy(replyLength = v) } }
-            Text(stringResource(R.string.s_voice), style = MaterialTheme.typography.labelLarge)
-            Note(stringResource(R.string.s_voice_note))
             Note(stringResource(R.string.s_memory_note))
         }
+
+        SectionCard(R.string.s_voice) { VoiceSettingsSection(vm, s) }
 
         SectionCard(R.string.s_app) {
             var you by remember(s.userName) { mutableStateOf(s.userName) }

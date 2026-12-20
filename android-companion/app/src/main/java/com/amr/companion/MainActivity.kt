@@ -25,6 +25,17 @@ import com.amr.companion.ui.OnboardingScreen
 class MainActivity : ComponentActivity() {
     private val vm: MainViewModel by viewModels()
 
+    override fun onStart() {
+        super.onStart()
+        (application as CompanionApp).voice.onForeground(true)
+    }
+
+    /** Leaving the screen closes the microphone (no background listening in this phase). */
+    override fun onStop() {
+        (application as CompanionApp).voice.onForeground(false)
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

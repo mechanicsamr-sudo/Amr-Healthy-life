@@ -18,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -28,12 +28,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import android.widget.Toast
 import com.amr.companion.MainViewModel
 import com.amr.companion.R
 import com.amr.companion.avatar.PortraitAvatarRenderer
@@ -48,7 +46,8 @@ fun HomeScreen(vm: MainViewModel, settings: AppSettings, openChat: () -> Unit, o
     val state by vm.chat.avatarState.collectAsState()
     val level by vm.chat.speechLevel.collectAsState()
     val ch = settings.character
-    val ctx = LocalContext.current
+    val listening by vm.voice.listening.collectAsState()
+    val busy by vm.chat.busy.collectAsState()
     val greet = stringResource(if (LocalTime.now().hour < 12) R.string.greet_morning else R.string.greet_evening)
 
     Column(
@@ -63,25 +62,36 @@ fun HomeScreen(vm: MainViewModel, settings: AppSettings, openChat: () -> Unit, o
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(12.dp))
 
+        // Tap the character: "done talking" while listening, stop while she/he talks, otherwise open the chat.
         PortraitAvatarRenderer.Avatar(ch.appearance(), state, level,
-            Modifier.widthIn(max = 380.dp).fillMaxWidth().clickable(onClick = openChat))
+            Modifier.widthIn(max = 380.dp).fillMaxWidth().clickable {
+                when {
+                    listening -> vm.voice.micPressed()
+                    busy -> vm.chat.stop()
+                    else -> openChat()
+                }
+            })
         Text(ch.displayName(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Text(state.label(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         if (ch.appearance != "custom") {
             Text(stringResource(R.string.placeholder_note), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
         }
-        Spacer(Modifier.height(16.dp))
+        VoiceStatus(vm, openSettings = { openTab("settings") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), center = true)
+        Spacer(Modifier.height(12.dp))
 
-        // Talk bar: opens the chat. Mic is visibly OFF until Phase 2.
+        // Talk bar: text opens the chat; the mic talks to the character right here.
         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.fillMaxWidth().clickable(onClick = openChat)) {
             Row(Modifier.padding(start = 20.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.talk_hint, ch.displayName()), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                IconButton(onClick = { Toast.makeText(ctx, R.string.voice_phase2, Toast.LENGTH_LONG).show() }) {
-                    Icon(AppIcons.MicOff, stringResource(R.string.voice_phase2), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                MicButton(vm)
             }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            FilterChip(selected = settings.voice.handsFree,
+                onClick = { vm.update { it.copy(voice = it.voice.copy(handsFree = !it.voice.handsFree)) } },
+                label = { Text(stringResource(R.string.v_hands_free)) })
         }
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

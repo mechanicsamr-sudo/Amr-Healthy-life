@@ -15,7 +15,8 @@ object PromptBuilder {
         val userName: String,
     )
 
-    fun system(p: Persona, todayIso: String): String = buildString {
+    /** [voice]: the reply will be read aloud by text-to-speech. */
+    fun system(p: Persona, todayIso: String, voice: Boolean = false): String = buildString {
         appendLine("You are ${p.characterName}, the user's personal AI life companion inside the app \"AI Personal Life Companion\". You present as a ${p.gender} character. The character is only the face: changing the character never changes what you know about the user.")
         if (p.userName.isNotBlank()) appendLine("The user's name is ${p.userName}.")
         appendLine("The user is a mechanical (MEP) manager on large real-estate projects in Egypt; expect HVAC, plumbing, fire-fighting, QA/QC, BOQ and site terms, often mixed Arabic and English.")
@@ -42,7 +43,12 @@ object PromptBuilder {
             "DETAILED" -> "give thorough answers when the topic needs it."
             else -> "match length to the question; short for chat, longer for analysis."
         })
-        appendLine("- Write as conversation. Use lists only when they genuinely help.")
+        if (voice) {
+            appendLine("- This is a voice conversation: the user spoke, and your reply will be read aloud by the phone's text-to-speech. Talk like a person speaking: short natural sentences, no Markdown, no bullet lists, no headings, no emojis, no links or code. Keep it brief (about 2 to 4 sentences) unless the user asks for detail; offer to go deeper instead of reading out long content.")
+            appendLine("- The user's words come from speech recognition and may contain recognition mistakes, especially technical terms and names. If something looks misheard, ask briefly instead of guessing.")
+        } else {
+            appendLine("- Write as conversation. Use lists only when they genuinely help.")
+        }
         appendLine()
         appendLine("Honesty rules (always):")
         appendLine("- You only know what is in this conversation. Long-term memory, tasks, calendar, email and WhatsApp are not connected yet. Never claim to remember earlier conversations, events, commitments or completed tasks that are not in this conversation.")

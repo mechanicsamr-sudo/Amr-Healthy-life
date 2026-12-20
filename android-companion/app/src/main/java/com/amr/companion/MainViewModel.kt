@@ -24,6 +24,17 @@ import java.io.File
 class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val c = app as CompanionApp
     val chat = c.chat
+    val voice = c.voice
+    val speech = c.speech
+
+    /** Speaks a short sample with the current voice settings. */
+    fun testVoice(text: String, arabic: Boolean) = viewModelScope.launch {
+        val s = settings.value ?: return@launch
+        if (!speech.awaitReady()) { chat.notice.value = ChatController.Notice(ChatController.NoticeKind.TTS_MISSING); return@launch }
+        speech.stop()
+        val r = speech.speak(text, if (arabic) "ar-EG" else "en-US", if (arabic) s.character.voiceId else s.character.voiceIdEn, s.voice.rate, s.voice.pitch)
+        if (r == com.amr.companion.voice.SpeechOutput.Result.LANGUAGE_MISSING) chat.notice.value = ChatController.Notice(ChatController.NoticeKind.TTS_MISSING)
+    }
 
     val settings: StateFlow<AppSettings?> = c.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val usage: StateFlow<UsageTotals> = c.db.conversations().usage().stateIn(viewModelScope, SharingStarted.Eagerly, UsageTotals(0, 0, 0))

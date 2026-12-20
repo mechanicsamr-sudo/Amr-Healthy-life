@@ -6,6 +6,7 @@ import com.amr.companion.ai.ClaudeProvider
 import com.amr.companion.data.CompanionDatabase
 import com.amr.companion.data.SettingsRepository
 import com.amr.companion.security.SecretStore
+import com.amr.companion.voice.SpeechOutput
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.Dispatchers
@@ -18,6 +19,8 @@ class CompanionApp : Application() {
     lateinit var db: CompanionDatabase; private set
     lateinit var ai: AiProvider; private set
     lateinit var chat: ChatController; private set
+    lateinit var speech: SpeechOutput; private set
+    lateinit var voice: VoiceController; private set
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
@@ -26,7 +29,9 @@ class CompanionApp : Application() {
         settings = SettingsRepository(this)
         db = CompanionDatabase.create(this)
         ai = ClaudeProvider { secrets.get(SecretStore.ANTHROPIC_API_KEY) }
-        chat = ChatController(db.conversations(), settings, ai, appScope)
+        speech = SpeechOutput(this)
+        chat = ChatController(db.conversations(), settings, ai, appScope, speech)
+        voice = VoiceController(this, chat, settings, appScope)
         appScope.launch { db.conversations().closeDanglingStreams() }
     }
 }

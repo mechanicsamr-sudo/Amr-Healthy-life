@@ -1,27 +1,33 @@
-# AI Personal Life Companion (Android) – Phase 1
+# AI Personal Life Companion (Android) – Phase 2
 
 A personal assistant app with a visual character, Egyptian Arabic and English,
-built in phases. Phase 1 delivers the foundation: architecture, home screen with
-a character, character customization, Arabic RTL / English LTR, and text
-conversation with Claude.
+built in phases.
 
-- APK: [`dist/AiLifeCompanion-phase1-v0.1.1.apk`](dist/AiLifeCompanion-phase1-v0.1.1.apk)
-  (SHA-256 `ddcd2a6e8544c0691104c8c73130ab529535b78882e11d681a87d5c3417901da`)
+- Phase 1 (foundation): architecture, home screen with a character, character
+  customization, Arabic RTL / English LTR, text conversation with Claude.
+- Phase 2 (voice): talk to the character in Egyptian Arabic or English, spoken
+  replies sentence by sentence, interrupt by tap, continuous conversation,
+  voice settings. No lip-sync yet.
+
+- APK: [`dist/AiLifeCompanion-phase2-v0.2.0.apk`](dist/AiLifeCompanion-phase2-v0.2.0.apk)
+  (SHA-256 `797c892105352e36279feb6daf1d8baa1998a7b3ccec6f973c354fa1db2f6c4e`)
 - Architecture and phase plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- Test status, permissions, limitations, security, next phase: [`docs/PHASE1_REPORT.md`](docs/PHASE1_REPORT.md)
+- Phase reports (test status, device checklist, permissions, limitations, security, next phase):
+  [`docs/PHASE1_REPORT.md`](docs/PHASE1_REPORT.md), [`docs/PHASE2_REPORT.md`](docs/PHASE2_REPORT.md)
 
-**Status:** implemented and build verified, unit tests pass (10/10).
+**Status:** implemented and build verified, unit tests pass (19/19).
 **Not yet tested on an emulator or a physical device.** No feature is marked PASS.
 
 ## Install on the phone (S25 Ultra)
 
 1. Copy the APK to the phone (USB, Google Drive or Quick Share), or with a PC:
-   `adb install -r dist/AiLifeCompanion-phase1-v0.1.1.apk`
+   `adb install -r dist/AiLifeCompanion-phase2-v0.2.0.apk`
 2. Samsung: if installation is blocked, turn off **Settings → Security and privacy →
    Auto Blocker** while installing (turn it back on afterwards), and allow
    "Install unknown apps" for the app you open the APK from.
 3. Play Protect may warn about an unknown developer: choose *Install anyway*.
-   The app's only permission is Internet.
+   Permissions: Internet, and Microphone (asked the first time you tap the mic;
+   used only while you talk to the character with the app open).
 
 ## First run
 
@@ -54,6 +60,7 @@ public release) so that new builds install over old ones without losing data.
 | `app` | Compose UI, navigation, chat orchestration, settings, export |
 | `ai` | Provider interface, Claude streaming provider, system prompt, history |
 | `avatar` | Avatar renderer interface and the Phase 1 portrait renderer |
+| `voice` | Speech recognition, text-to-speech, sentence streaming for speech |
 | `core/data` | Room database (conversations, messages) and DataStore settings |
 | `core/security` | Android Keystore encrypted secret store |
 

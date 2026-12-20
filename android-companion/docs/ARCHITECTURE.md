@@ -1,6 +1,6 @@
 # AI Personal Life Companion – Architecture and Implementation Plan
 
-Status date: 2026-12-20. Current phase: **Phase 1 – Foundation**.
+Status date: 2026-12-20. Current phase: **Phase 2 – Voice companion** (Phase 1 delivered).
 
 ## 1. Repository state found before this work
 
@@ -45,7 +45,7 @@ shares no build files with the web app or the feasibility app.
 | `:ai` | `AiProvider` interface, `ClaudeProvider` (streaming, refusal fallback, typed errors), `PromptBuilder` (persona + honesty rules), `ConversationHistory` (valid, trimmed history) | Memory retrieval, task extraction (tool use), backend provider |
 | `:core:data` | Room DB v1 (`conversations`, `messages` with token usage), DataStore settings and `CharacterProfile` | Memory, people, tasks, goals tables with migrations |
 | `:core:security` | `SecretStore` (Keystore-backed) | App lock (BiometricPrompt), DB encryption |
-| *(later)* `:audio` | – | Reuse the feasibility app's foreground microphone service |
+| `:voice` (Phase 2) | `SpeechInput` (SpeechRecognizer, on-device first), `SpeechOutput` (TextToSpeech queue, audio focus, word pulses, subtitles), `SentenceChunker` / `TtsText` / `Script` | Continuous listening service (Phase 5, reusing the feasibility app), cloud STT/TTS behind the same classes if chosen |
 | *(later)* `:integrations:*` | – | WhatsApp (notifications/import/share), email, calendar |
 
 ### Key design rules
@@ -64,12 +64,25 @@ shares no build files with the web app or the feasibility app.
    Phase 1 renderer declares neither blinking nor lip-sync, and the UI does not
    claim them. Unbuilt sections say which phase delivers them.
 
+### Voice turn (Phase 2)
+
+```
+mic tap → VoiceController ─ SpeechInput (on-device → phone service fallback)
+              │ partial transcript → UI, rms → avatar LISTENING
+              ▼ final text
+        ChatController.send(spoken = true) → prompt in "voice" style
+              │ streamed text ─ SentenceChunker ─ TtsText ─ SpeechOutput (Arabic/English voice per sentence)
+              │ SpeechOutput.speaking/level → avatar SPEAKING, caption → subtitles
+              ▼ reply text saved; after audio ends → hands-free? listen again
+Stop / mic tap / character tap → SpeechOutput.stop() + cancel request (immediate)
+```
+
 ## 3. Phase plan
 
 | Phase | Scope | Main dependencies / decisions |
 |---|---|---|
-| **1 Foundation (this delivery)** | Architecture, home with character, character selection and customization, Arabic RTL / English LTR, dark/light, text conversation with streaming, stop, history, export/delete | Claude key entered by user |
-| 2 Voice companion | Speech-to-text (Egyptian Arabic + English), TTS voices, barge-in, voice activity detection, real LISTENING/SPEAKING states, lip-sync assessment | Choose STT/TTS (on-device vs cloud); quote avatar options |
+| 1 Foundation (delivered) | Architecture, home with character, character selection and customization, Arabic RTL / English LTR, dark/light, text conversation with streaming, stop, history, export/delete | Claude key entered by user |
+| **2 Voice companion (this delivery)** | Speech-to-text (Egyptian Arabic + English), TTS voices, barge-in, voice activity detection, real LISTENING/SPEAKING states, lip-sync assessment | Choose STT/TTS (on-device vs cloud); quote avatar options |
 | 3 Personal memory | Memory records (ID, category, content, time, source, people, project, confidence, confirmation status, retention), approval flow, search, edit, delete, retrieval into prompts | Retention rules; local encryption of DB |
 | 4 Life management | Tasks with statuses, commitment extraction with confirmation, reminders (WorkManager + notifications), daily/weekly reports, conflicts, LIFE OS import | Notification policy |
 | 5 Continuous assistant | Foreground microphone service (from feasibility app), lock-screen and background rules, optional floating companion (overlay permission), reliability plan 1 h / 8 h / calls / kills | Physical-device test results |

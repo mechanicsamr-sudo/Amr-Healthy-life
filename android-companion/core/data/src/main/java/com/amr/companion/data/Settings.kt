@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,19 @@ enum class Personality { WARM, MOTIVATING, ANALYTICAL, CALM }
 enum class SpeakingStyle { FRIENDLY, PROFESSIONAL, CONCISE }
 enum class ReplyLength { SHORT, BALANCED, DETAILED }
 enum class Effort(val wire: String) { LOW("low"), MEDIUM("medium"), HIGH("high") }
+/** When replies are read aloud. */
+enum class SpeakMode { VOICE_TURNS, ALWAYS, NEVER }
+/** Which speech recognizer may be used. */
+enum class Recognition { ON_DEVICE_FIRST, ON_DEVICE_ONLY }
+
+data class VoiceSettings(
+    val speakMode: SpeakMode = SpeakMode.VOICE_TURNS,
+    /** After a spoken reply, start listening again automatically. */
+    val handsFree: Boolean = false,
+    val recognition: Recognition = Recognition.ON_DEVICE_FIRST,
+    val rate: Float = 1.0f,
+    val pitch: Float = 1.0f,
+)
 
 /**
  * The character is presentation only. It carries no memory of its own: all
@@ -34,8 +48,10 @@ data class CharacterProfile(
     val speakingStyle: SpeakingStyle = SpeakingStyle.FRIENDLY,
     val replyLanguage: ReplyLanguage = ReplyLanguage.EGYPTIAN_ARABIC,
     val replyLength: ReplyLength = ReplyLength.BALANCED,
-    /** Voice selection is stored now and used from Phase 2 (text-to-speech). */
+    /** Text-to-speech voice name for Arabic sentences ("default" = the phone's default voice). */
     val voiceId: String = "default",
+    /** Text-to-speech voice name for English sentences. */
+    val voiceIdEn: String = "default",
 ) {
     fun displayName(): String = name.ifBlank { if (gender == Gender.FEMALE) "Nour" else "Karim" }
 }
@@ -48,6 +64,7 @@ data class AppSettings(
     val effort: Effort = Effort.LOW,
     val userName: String = "",
     val character: CharacterProfile = CharacterProfile(),
+    val voice: VoiceSettings = VoiceSettings(),
 ) {
     companion object {
         const val DEFAULT_MODEL = "claude-opus-5-5"
@@ -73,6 +90,12 @@ class SettingsRepository(private val context: Context) {
         val replyLang = stringPreferencesKey("char_reply_lang")
         val replyLen = stringPreferencesKey("char_reply_len")
         val voice = stringPreferencesKey("char_voice")
+        val voiceEn = stringPreferencesKey("char_voice_en")
+        val speakMode = stringPreferencesKey("voice_speak_mode")
+        val handsFree = booleanPreferencesKey("voice_hands_free")
+        val recognition = stringPreferencesKey("voice_recognition")
+        val rate = floatPreferencesKey("voice_rate")
+        val pitch = floatPreferencesKey("voice_pitch")
     }
 
     private inline fun <reified E : Enum<E>> Preferences.enum(key: Preferences.Key<String>, def: E): E =
@@ -99,6 +122,12 @@ class SettingsRepository(private val context: Context) {
             p[K.replyLang] = n.character.replyLanguage.name
             p[K.replyLen] = n.character.replyLength.name
             p[K.voice] = n.character.voiceId
+            p[K.voiceEn] = n.character.voiceIdEn
+            p[K.speakMode] = n.voice.speakMode.name
+            p[K.handsFree] = n.voice.handsFree
+            p[K.recognition] = n.voice.recognition.name
+            p[K.rate] = n.voice.rate
+            p[K.pitch] = n.voice.pitch
         }
     }
 
@@ -116,7 +145,12 @@ class SettingsRepository(private val context: Context) {
                 customImagePath = p[K.image], name = p[K.name] ?: "",
                 personality = p.enum(K.personality, c.personality), speakingStyle = p.enum(K.style, c.speakingStyle),
                 replyLanguage = p.enum(K.replyLang, c.replyLanguage), replyLength = p.enum(K.replyLen, c.replyLength),
-                voiceId = p[K.voice] ?: c.voiceId,
+                voiceId = p[K.voice] ?: c.voiceId, voiceIdEn = p[K.voiceEn] ?: c.voiceIdEn,
+            ),
+            voice = VoiceSettings(
+                speakMode = p.enum(K.speakMode, d.voice.speakMode), handsFree = p[K.handsFree] ?: d.voice.handsFree,
+                recognition = p.enum(K.recognition, d.voice.recognition),
+                rate = p[K.rate] ?: d.voice.rate, pitch = p[K.pitch] ?: d.voice.pitch,
             ),
         )
     }

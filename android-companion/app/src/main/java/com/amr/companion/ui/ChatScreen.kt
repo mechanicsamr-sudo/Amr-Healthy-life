@@ -1,6 +1,5 @@
 package com.amr.companion.ui
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +45,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -72,7 +70,6 @@ fun ChatScreen(vm: MainViewModel, settings: AppSettings, openSettings: () -> Uni
     var showHistory by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val ch = settings.character
-    val ctx = LocalContext.current
 
     LaunchedEffect(messages.size, messages.lastOrNull()?.text?.length) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.size - 1)
@@ -102,11 +99,11 @@ fun ChatScreen(vm: MainViewModel, settings: AppSettings, openSettings: () -> Uni
             }
         }
 
+        VoiceStatus(vm, openSettings, Modifier.fillMaxWidth().padding(horizontal = 12.dp))
         // Input row. Stop is always one tap away while a reply is running.
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.Bottom) {
-            IconButton(onClick = { Toast.makeText(ctx, R.string.voice_phase2, Toast.LENGTH_LONG).show() }) {
-                Icon(AppIcons.MicOff, stringResource(R.string.voice_phase2), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            MicButton(vm)
+            Spacer(Modifier.width(6.dp))
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it; chat.userTyping(it.isNotBlank()) },
