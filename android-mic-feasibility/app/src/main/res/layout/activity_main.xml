@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scroll"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <!-- Header -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="12dp"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Mic Feasibility Test"
+                    android:textColor="@color/text"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Phase 1 · local only · nothing is uploaded"
+                    android:textColor="@color/text_dim"
+                    android:textSize="12sp" />
+            </LinearLayout>
+            <TextView
+                android:id="@+id/tvMic"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/pill"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="MIC OFF"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Recording card -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="Recording" />
+            <TextView
+                android:id="@+id/tvDuration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:text="00:00:00"
+                android:textColor="@color/text"
+                android:textSize="44sp"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/tvLevel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Input level: –"
+                android:textColor="@color/text"
+                android:textSize="14sp"
+                android:layout_marginBottom="8dp" />
+            <com.amr.micfeasibility.LevelMeterView
+                android:id="@+id/meter"
+                android:layout_width="match_parent"
+                android:layout_height="90dp" />
+            <TextView
+                android:id="@+id/tvSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/text_dim"
+                android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnStart"
+                style="@style/Btn"
+                android:background="@drawable/btn_start"
+                android:text="Start Test" />
+            <Button
+                android:id="@+id/btnStop"
+                style="@style/Btn"
+                android:layout_height="64dp"
+                android:background="@drawable/btn_stop"
+                android:text="■  STOP RECORDING"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Live status -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="Live status" />
+            <LinearLayout
+                android:id="@+id/statusRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- Battery -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="Battery optimization (Samsung)" />
+            <TextView
+                android:id="@+id/tvBattery"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text"
+                android:textSize="14sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="For the 60-minute and screen-locked tests set: App info → Battery → Unrestricted. Also check Settings → Battery → Background usage limits: the app must not be in Sleeping or Deep sleeping apps."
+                android:textColor="@color/text_dim"
+                android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnBattery"
+                style="@style/Btn"
+                android:background="@drawable/btn_neutral"
+                android:text="Allow running without battery optimization" />
+            <Button
+                android:id="@+id/btnAppInfo"
+                style="@style/Btn"
+                android:background="@drawable/btn_neutral"
+                android:text="Open App info (Battery → Unrestricted)" />
+        </LinearLayout>
+
+        <!-- Call test -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="Phone call test" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⚠ Only test calls with the explicit, prior consent of every person on the call. Recording continues during the call and is saved locally as *_CALL.wav for you to listen to. Delete call recordings after the test."
+                android:textColor="@color/warn_amber"
+                android:textSize="12sp" />
+            <Button
+                android:id="@+id/btnProbe"
+                style="@style/Btn"
+                android:background="@drawable/btn_accent"
+                android:text="Probe call-audio sources (during a call)" />
+        </LinearLayout>
+
+        <!-- Scenarios -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="Scenarios · tap the verdict to set it" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:text="The app shows evidence only. You set PASS / FAIL / PARTIAL after checking the real phone."
+                android:textColor="@color/text_dim"
+                android:textSize="12sp" />
+            <LinearLayout
+                android:id="@+id/scenarioRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!-- Options and export -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="Options and report" />
+            <CheckBox
+                android:id="@+id/cbFocus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:buttonTint="@color/accent"
+                android:text="Hold audio focus while recording (logs focus changes; ducks other apps' sound)"
+                android:textColor="@color/text"
+                android:textSize="13sp" />
+            <Button
+                android:id="@+id/btnExport"
+                style="@style/Btn"
+                android:background="@drawable/btn_accent"
+                android:text="Export Diagnostic Report" />
+            <Button
+                android:id="@+id/btnReset"
+                style="@style/Btn"
+                android:background="@drawable/btn_neutral"
+                android:text="Reset counters and log (keeps recordings)" />
+        </LinearLayout>
+
+        <!-- Log -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/CardTitle" android:text="Event log (latest)" />
+            <TextView
+                android:id="@+id/tvLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:textColor="@color/text_dim"
+                android:textIsSelectable="true"
+                android:textSize="10sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>
