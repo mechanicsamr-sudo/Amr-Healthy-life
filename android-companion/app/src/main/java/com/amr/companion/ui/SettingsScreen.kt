@@ -1,16 +1,12 @@
 package com.amr.companion.ui
 
 import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,12 +36,10 @@ import androidx.core.content.FileProvider
 import com.amr.companion.MainViewModel
 import com.amr.companion.R
 import com.amr.companion.UsageCost
-import com.amr.companion.avatar.AvatarState
-import com.amr.companion.avatar.PortraitAvatarRenderer
 import com.amr.companion.data.AppLanguage
 import com.amr.companion.data.AppSettings
+import com.amr.companion.data.AssistantProfile
 import com.amr.companion.data.Effort
-import com.amr.companion.data.Gender
 import com.amr.companion.data.Personality
 import com.amr.companion.data.ReplyLanguage
 import com.amr.companion.data.ReplyLength
@@ -56,34 +51,32 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(vm: MainViewModel, s: AppSettings) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val ch = s.character
-    fun char(t: (com.amr.companion.data.CharacterProfile) -> com.amr.companion.data.CharacterProfile) = vm.update { it.copy(character = t(it.character)) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(vm::setPortrait) }
+    val a = s.assistant
+    fun asst(t: (AssistantProfile) -> AssistantProfile) = vm.update { it.copy(assistant = t(it.assistant)) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmMemDelete by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        SectionCard(R.string.s_character) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PortraitAvatarRenderer.Avatar(ch.appearance(), AvatarState.IDLE, 0f, Modifier.size(110.dp))
-                Column(Modifier.padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Text(stringResource(R.string.s_pick_portrait)) }
-                    if (ch.appearance == "custom") TextButton(onClick = vm::usePlaceholder) { Text(stringResource(R.string.s_use_placeholder)) }
-                }
-            }
-            Note(stringResource(R.string.s_portrait_rights))
-            Choice(R.string.s_gender, listOf(Gender.FEMALE to R.string.female, Gender.MALE to R.string.male), ch.gender) { g -> char { it.copy(gender = g) } }
-            var name by remember(ch.name) { mutableStateOf(ch.name) }
-            OutlinedTextField(name, { name = it; char { c -> c.copy(name = it.take(30)) } }, label = { Text(stringResource(R.string.char_name)) },
-                placeholder = { Text(ch.displayName()) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Choice(R.string.s_personality, listOf(Personality.WARM to R.string.p_warm, Personality.MOTIVATING to R.string.p_motivating,
-                Personality.ANALYTICAL to R.string.p_analytical, Personality.CALM to R.string.p_calm), ch.personality) { p -> char { it.copy(personality = p) } }
-            Choice(R.string.s_style, listOf(SpeakingStyle.FRIENDLY to R.string.st_friendly, SpeakingStyle.PROFESSIONAL to R.string.st_professional,
-                SpeakingStyle.CONCISE to R.string.st_concise), ch.speakingStyle) { v -> char { it.copy(speakingStyle = v) } }
+        SectionCard(R.string.s_assistant) {
             Choice(R.string.s_reply_lang, listOf(ReplyLanguage.EGYPTIAN_ARABIC to R.string.rl_egyptian, ReplyLanguage.ENGLISH to R.string.rl_english,
-                ReplyLanguage.MIXED to R.string.rl_mixed), ch.replyLanguage) { v -> char { it.copy(replyLanguage = v) } }
+                ReplyLanguage.MIXED to R.string.rl_mixed), a.replyLanguage) { v -> asst { it.copy(replyLanguage = v) } }
+            Choice(R.string.s_personality, listOf(Personality.WARM to R.string.p_warm, Personality.MOTIVATING to R.string.p_motivating,
+                Personality.ANALYTICAL to R.string.p_analytical, Personality.CALM to R.string.p_calm), a.personality) { p -> asst { it.copy(personality = p) } }
+            Choice(R.string.s_style, listOf(SpeakingStyle.FRIENDLY to R.string.st_friendly, SpeakingStyle.PROFESSIONAL to R.string.st_professional,
+                SpeakingStyle.CONCISE to R.string.st_concise), a.speakingStyle) { v -> asst { it.copy(speakingStyle = v) } }
             Choice(R.string.s_reply_len, listOf(ReplyLength.SHORT to R.string.len_short, ReplyLength.BALANCED to R.string.len_balanced,
-                ReplyLength.DETAILED to R.string.len_detailed), ch.replyLength) { v -> char { it.copy(replyLength = v) } }
-            Note(stringResource(R.string.s_memory_note))
+                ReplyLength.DETAILED to R.string.len_detailed), a.replyLength) { v -> asst { it.copy(replyLength = v) } }
+        }
+
+        SectionCard(R.string.s_memory) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.s_mem_auto), Modifier.weight(1f))
+                Switch(s.memory.autoSuggest, { on -> vm.update { it.copy(memory = it.memory.copy(autoSuggest = on)) } })
+            }
+            Note(stringResource(R.string.s_mem_auto_note))
+            OutlinedButton(onClick = { confirmMemDelete = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.s_mem_delete_all), color = MaterialTheme.colorScheme.error)
+            }
         }
 
         SectionCard(R.string.s_voice) { VoiceSettingsSection(vm, s) }
@@ -125,10 +118,16 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings) {
         SectionCard(R.string.s_privacy) { Note(stringResource(R.string.s_privacy_body)) }
         SectionCard(R.string.s_about) {
             val v = ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: ""
-            Note(stringResource(R.string.s_about_body, v, PortraitAvatarRenderer.id))
+            Note(stringResource(R.string.s_about_body, v))
         }
     }
 
+    if (confirmMemDelete) AlertDialog(
+        onDismissRequest = { confirmMemDelete = false },
+        text = { Text(stringResource(R.string.s_mem_delete_confirm)) },
+        confirmButton = { TextButton(onClick = { vm.deleteAllMemory(); confirmMemDelete = false }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { confirmMemDelete = false }) { Text(stringResource(R.string.cancel)) } },
+    )
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
         text = { Text(stringResource(R.string.s_delete_confirm)) },

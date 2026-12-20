@@ -1,4 +1,9 @@
-# AI Personal Life Companion – Architecture and Implementation Plan
+# AI Personal Life Companion – Architecture and Implementation Plan (Phases 1–2, historical)
+
+> **Superseded.** Product Direction V2 removed the virtual character and replaced this plan.
+> The current architecture and roadmap are in [`PRODUCT_DIRECTION_V2.md`](PRODUCT_DIRECTION_V2.md)
+> (sections 5–7). This file is kept as the record of Phases 1–2; the `:avatar` module it
+> describes has been deleted.
 
 Status date: 2026-12-20. Current phase: **Phase 2 – Voice companion** (Phase 1 delivered).
 

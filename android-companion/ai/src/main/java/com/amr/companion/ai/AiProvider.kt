@@ -23,6 +23,8 @@ data class ChatRequest(
     val model: String,
     val effort: String = "low",
     val maxTokens: Long = 16_000,
+    /** When set, the reply is constrained to JSON matching this JSON Schema (structured output). */
+    val jsonSchema: Map<String, Any?>? = null,
 )
 
 data class Usage(val inputTokens: Long, val outputTokens: Long)

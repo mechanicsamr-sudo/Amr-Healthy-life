@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.speech.SpeechRecognizer
 import com.amr.companion.ChatController.Notice
 import com.amr.companion.ChatController.NoticeKind
-import com.amr.companion.avatar.AvatarState
 import com.amr.companion.data.AppLanguage
 import com.amr.companion.data.AppSettings
 import com.amr.companion.data.Recognition
@@ -90,7 +89,7 @@ class VoiceController(
         _listening.value = false
         _partial.value = ""
         conversation = false
-        chat.voiceState(AvatarState.IDLE)
+        chat.voiceState(AssistantState.IDLE)
     }
 
     /** Stops everything: microphone, reply and speech. */
@@ -110,7 +109,7 @@ class VoiceController(
         chat.notice.value = null
         _partial.value = ""
         _listening.value = true
-        chat.voiceState(AvatarState.LISTENING)
+        chat.voiceState(AssistantState.LISTENING)
 
         val engines = buildList {
             if (input.onDeviceAvailable()) add(Engine.ON_DEVICE)
@@ -129,9 +128,9 @@ class VoiceController(
                 input.listen(tag, engine).collect { ev ->
                     when (ev) {
                         is Event.Ready -> { started = true; _lastEngine.value = ev.engine }
-                        is Event.Level -> chat.voiceState(AvatarState.LISTENING, ev.value)
+                        is Event.Level -> chat.voiceState(AssistantState.LISTENING, ev.value)
                         is Event.Partial -> _partial.value = ev.text
-                        Event.EndOfSpeech -> chat.voiceState(AvatarState.PROCESSING)
+                        Event.EndOfSpeech -> chat.voiceState(AssistantState.PROCESSING)
                         is Event.Final -> finalText = ev.text.trim()
                         is Event.Failed -> failure = ev
                     }
@@ -157,7 +156,7 @@ class VoiceController(
         _listening.value = false
         _partial.value = ""
         conversation = false
-        chat.voiceState(AvatarState.IDLE)
+        chat.voiceState(AssistantState.IDLE)
         chat.notice.value = n
     }
 
@@ -173,7 +172,7 @@ class VoiceController(
 
     companion object {
         /** Language the recognizer listens for, from the character's reply language. */
-        fun recognitionTag(s: AppSettings): String = when (s.character.replyLanguage) {
+        fun recognitionTag(s: AppSettings): String = when (s.assistant.replyLanguage) {
             ReplyLanguage.ENGLISH -> "en-US"
             ReplyLanguage.EGYPTIAN_ARABIC -> "ar-EG"
             ReplyLanguage.MIXED -> if (s.language == AppLanguage.ARABIC) "ar-EG" else "en-US"

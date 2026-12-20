@@ -20,4 +20,5 @@ dependencies {
     api(libs.coroutines.android)
     testImplementation(libs.coroutines.test)
     testImplementation(libs.junit)
+    testImplementation(libs.json)   // real org.json for JVM unit tests (Android provides it at runtime)
 }

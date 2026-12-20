@@ -2,7 +2,6 @@ package com.amr.companion
 
 import android.app.Application
 import android.app.LocaleManager
-import android.net.Uri
 import android.os.LocaleList
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,7 +9,14 @@ import com.amr.companion.ai.AiEvent
 import com.amr.companion.ai.ChatRequest
 import com.amr.companion.ai.ChatTurn
 import com.amr.companion.data.AppSettings
+import com.amr.companion.data.ConversationEntity
+import com.amr.companion.data.MemoryEntity
+import com.amr.companion.data.MemoryStatus
+import com.amr.companion.data.ProjectSummary
+import com.amr.companion.data.SearchText
 import com.amr.companion.data.UsageTotals
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flatMapLatest
 import com.amr.companion.security.SecretStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +38,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val s = settings.value ?: return@launch
         if (!speech.awaitReady()) { chat.notice.value = ChatController.Notice(ChatController.NoticeKind.TTS_MISSING); return@launch }
         speech.stop()
-        val r = speech.speak(text, if (arabic) "ar-EG" else "en-US", if (arabic) s.character.voiceId else s.character.voiceIdEn, s.voice.rate, s.voice.pitch)
+        val r = speech.speak(text, if (arabic) "ar-EG" else "en-US", if (arabic) s.assistant.voiceId else s.assistant.voiceIdEn, s.voice.rate, s.voice.pitch)
         if (r == com.amr.companion.voice.SpeechOutput.Result.LANGUAGE_MISSING) chat.notice.value = ChatController.Notice(ChatController.NoticeKind.TTS_MISSING)
     }
 
@@ -84,28 +90,45 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _test.value = result
     }
 
-    /** Copies a picked portrait into app-private storage and selects it. */
-    fun setPortrait(uri: Uri) = viewModelScope.launch {
-        val app = getApplication<Application>()
-        val path = withContext(Dispatchers.IO) {
-            val dir = File(app.filesDir, "avatar").apply { mkdirs() }
-            dir.listFiles()?.forEach { it.delete() }
-            val f = File(dir, "portrait_${System.currentTimeMillis()}.img")
-            app.contentResolver.openInputStream(uri)?.use { input -> f.outputStream().use { input.copyTo(it) } }
-            f.absolutePath
-        }
-        c.settings.update { it.copy(character = it.character.copy(appearance = "custom", customImagePath = path)) }
-    }
+    suspend fun exportFile(): File = DataExport.write(getApplication(), c.db.conversations(), c.db.memories())
 
-    fun usePlaceholder() = viewModelScope.launch {
-        withContext(Dispatchers.IO) { File(getApplication<Application>().filesDir, "avatar").listFiles()?.forEach { it.delete() } }
-        c.settings.update { it.copy(character = it.character.copy(appearance = "builtin", customImagePath = null)) }
-    }
-
-    suspend fun exportFile(): File = DataExport.write(getApplication(), c.db.conversations())
-
+    /** Deletes all conversations. Memory records stay (their source link shows as deleted). */
     fun deleteAll() = viewModelScope.launch {
         c.chat.newConversation()
         c.db.conversations().deleteAll()
     }
+
+    fun deleteConversation(id: Long) = viewModelScope.launch {
+        if (c.chat.activeConversation.value == id) c.chat.newConversation()
+        c.db.conversations().deleteConversation(id)
+    }
+
+    // ---------------- Memory ----------------
+    val memory = c.memory
+    private val memDao = c.db.memories()
+    val memorySearch = MutableStateFlow("")
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val memories: StateFlow<List<MemoryEntity>> = memorySearch.flatMapLatest { q ->
+        val match = SearchText.match(q, all = true)
+        if (match == null) memDao.observeAll() else memDao.observeSearch(match)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val suggestedCount: StateFlow<Int> = memDao.suggestedCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    val projects: StateFlow<List<ProjectSummary>> = memDao.projects().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val actionable: StateFlow<List<MemoryEntity>> = memDao.actionable().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val conversations: StateFlow<List<ConversationEntity>> = c.db.conversations().conversations().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun confirmMemory(m: MemoryEntity) = viewModelScope.launch { memDao.update(m.copy(status = MemoryStatus.CONFIRMED, updatedAt = System.currentTimeMillis())) }
+    fun confirmAllSuggested() = viewModelScope.launch { memDao.confirmAllSuggested(System.currentTimeMillis()) }
+    /** Reject a suggestion or delete a record: it is removed completely. */
+    fun deleteMemory(id: Long) = viewModelScope.launch { memDao.delete(id) }
+    fun deleteAllMemory() = viewModelScope.launch { memDao.deleteAll() }
+
+    /** Save an edit (an edited record counts as confirmed by the user) or a new manual record. */
+    fun saveMemory(m: MemoryEntity) = viewModelScope.launch {
+        val now = System.currentTimeMillis()
+        if (m.id == 0L) memDao.insert(m.copy(createdAt = now, updatedAt = now, occurredAt = now, status = MemoryStatus.CONFIRMED))
+        else memDao.update(m.copy(updatedAt = now, status = MemoryStatus.CONFIRMED))
+    }
+
+    fun suggestMemories(conversationId: Long) = c.memory.suggestFrom(conversationId, manual = true)
 }

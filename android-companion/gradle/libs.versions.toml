@@ -30,3 +30,4 @@ anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthr
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 junit = { module = "junit:junit", version.ref = "junit" }
+json = { module = "org.json:json", version = "20250517" }

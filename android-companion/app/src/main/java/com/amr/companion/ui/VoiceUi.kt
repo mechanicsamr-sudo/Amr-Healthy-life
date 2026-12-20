@@ -54,7 +54,7 @@ import com.amr.companion.voice.SpeechInput
 import com.amr.companion.voice.SpeechOutput
 import kotlinx.coroutines.launch
 
-/** Mic button: talk / "done talking" / interrupt the character and talk. Asks for the permission on first use. */
+/** Mic button: talk / "done talking" / interrupt the reply and talk. Asks for the permission on first use. */
 @Composable
 fun MicButton(vm: MainViewModel, modifier: Modifier = Modifier) {
     val voice = vm.voice
@@ -178,12 +178,11 @@ fun VoiceSettingsSection(vm: MainViewModel, s: AppSettings) {
     LaunchedEffect(Unit) {
         if (vm.speech.awaitReady()) { ar = vm.speech.voices("ar"); en = vm.speech.voices("en") }
     }
-    val name = s.character.displayName()
-    val sampleAr = stringResource(R.string.voice_test_ar, name)
-    val sampleEn = stringResource(R.string.voice_test_en, name)
-    VoicePicker(R.string.s_voice_ar, ar, s.character.voiceId) { id -> vm.update { it.copy(character = it.character.copy(voiceId = id)) } }
+    val sampleAr = stringResource(R.string.voice_test_ar)
+    val sampleEn = stringResource(R.string.voice_test_en)
+    VoicePicker(R.string.s_voice_ar, ar, s.assistant.voiceId) { id -> vm.update { it.copy(assistant = it.assistant.copy(voiceId = id)) } }
     OutlinedButton(onClick = { vm.testVoice(sampleAr, arabic = true) }) { Text(stringResource(R.string.s_voice_test_ar)) }
-    VoicePicker(R.string.s_voice_en, en, s.character.voiceIdEn) { id -> vm.update { it.copy(character = it.character.copy(voiceIdEn = id)) } }
+    VoicePicker(R.string.s_voice_en, en, s.assistant.voiceIdEn) { id -> vm.update { it.copy(assistant = it.assistant.copy(voiceIdEn = id)) } }
     OutlinedButton(onClick = { vm.testVoice(sampleEn, arabic = false) }) { Text(stringResource(R.string.s_voice_test_en)) }
 
     var rate by remember(v.rate) { mutableFloatStateOf(v.rate) }

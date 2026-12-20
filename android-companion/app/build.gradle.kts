@@ -12,8 +12,8 @@ android {
         applicationId = "com.amr.companion"
         minSdk = 33            // Android 13+: per-app language (LocaleManager)
         targetSdk = 37         // Android 17
-        versionCode = 3
-        versionName = "0.2.0-phase2"
+        versionCode = 4
+        versionName = "0.3.0-phase3"
     }
 
     // Test-only signing key, committed on purpose so rebuilt APKs install over
@@ -49,7 +49,6 @@ dependencies {
     implementation(project(":core:security"))
     implementation(project(":core:data"))
     implementation(project(":ai"))
-    implementation(project(":avatar"))
     implementation(project(":voice"))
 
     implementation(platform(libs.compose.bom))

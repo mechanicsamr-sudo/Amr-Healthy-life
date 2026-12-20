@@ -1,21 +1,20 @@
 package com.amr.companion.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/**
- * Conversations belong to the user, not to a character. Changing or renaming
- * the character never touches these tables, so history (and, from Phase 3,
- * memory) is kept.
- */
+/** A chat conversation with the assistant. */
 @Entity(tableName = "conversations")
 data class ConversationEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Last message id already processed for memory suggestions. */
+    @ColumnInfo(defaultValue = "0") val memoryCursor: Long = 0,
 )
 
 object MessageRole { const val USER = "user"; const val ASSISTANT = "assistant" }
@@ -40,7 +39,7 @@ data class MessageEntity(
     val text: String,
     val status: String,
     val createdAt: Long,
-    /** Character name when the reply was written (display only). */
+    /** Legacy (Phase 1-2): name of the removed character; kept so old rows stay readable. */
     val characterName: String? = null,
     val model: String? = null,
     val inputTokens: Long = 0,

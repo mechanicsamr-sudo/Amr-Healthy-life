@@ -20,6 +20,7 @@ class CompanionApp : Application() {
     lateinit var ai: AiProvider; private set
     lateinit var chat: ChatController; private set
     lateinit var speech: SpeechOutput; private set
+    lateinit var memory: MemoryService; private set
     lateinit var voice: VoiceController; private set
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -30,8 +31,11 @@ class CompanionApp : Application() {
         db = CompanionDatabase.create(this)
         ai = ClaudeProvider { secrets.get(SecretStore.ANTHROPIC_API_KEY) }
         speech = SpeechOutput(this)
-        chat = ChatController(db.conversations(), settings, ai, appScope, speech)
+        memory = MemoryService(db.memories(), db.conversations(), settings, ai, appScope)
+        chat = ChatController(db.conversations(), settings, ai, appScope, speech, memory)
         voice = VoiceController(this, chat, settings, appScope)
         appScope.launch { db.conversations().closeDanglingStreams() }
+        // The visual character was removed (Product Direction V2): delete any portrait saved by Phase 1-2.
+        appScope.launch(Dispatchers.IO) { java.io.File(filesDir, "avatar").deleteRecursively() }
     }
 }

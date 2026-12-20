@@ -11,6 +11,8 @@ import com.anthropic.errors.UnauthorizedException
 import com.anthropic.errors.BadRequestException
 import com.anthropic.helpers.BetaMessageAccumulator
 import com.anthropic.models.beta.AnthropicBeta
+import com.anthropic.core.JsonValue
+import com.anthropic.models.beta.messages.BetaJsonOutputFormat
 import com.anthropic.models.beta.messages.BetaOutputConfig
 import com.anthropic.models.beta.messages.BetaStopReason
 import com.anthropic.models.beta.messages.MessageCreateParams
@@ -53,7 +55,12 @@ class ClaudeProvider(private val apiKey: () -> String?) : AiProvider {
             .model(request.model)
             .maxTokens(request.maxTokens)
             .system(request.system)
-            .outputConfig(BetaOutputConfig.builder().effort(effortOf(request.effort)).build())
+            .outputConfig(BetaOutputConfig.builder().effort(effortOf(request.effort)).apply {
+                request.jsonSchema?.let { schema ->
+                    format(BetaJsonOutputFormat.of(BetaJsonOutputFormat.Schema.builder()
+                        .putAllAdditionalProperties(schema.mapValues { JsonValue.from(it.value) }).build()))
+                }
+            }.build())
         // Server-side refusal fallback exists for Opus/Sonnet; Haiku has none.
         if (!request.model.startsWith("claude-haiku")) {
             b.fallbacksDefault().addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)

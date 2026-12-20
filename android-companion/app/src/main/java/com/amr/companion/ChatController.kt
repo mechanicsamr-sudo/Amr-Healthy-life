@@ -7,11 +7,9 @@ import com.amr.companion.ai.ChatRequest
 import com.amr.companion.ai.ChatTurn
 import com.amr.companion.ai.ConversationHistory
 import com.amr.companion.ai.PromptBuilder
-import com.amr.companion.avatar.AvatarState
 import com.amr.companion.data.AppSettings
 import com.amr.companion.data.ConversationDao
 import com.amr.companion.data.ConversationEntity
-import com.amr.companion.data.Gender
 import com.amr.companion.data.MessageEntity
 import com.amr.companion.data.MessageRole
 import com.amr.companion.data.MessageStatus
@@ -42,7 +40,7 @@ import java.time.LocalDate
 /**
  * Orchestrates one conversation turn: saves the user message, builds the
  * prompt and history, streams the reply into the database, and drives the
- * avatar state. Lives in the application scope so a reply keeps streaming
+ * assistant status. Lives in the application scope so a reply keeps streaming
  * when the user switches screens.
  */
 class ChatController(
@@ -51,6 +49,7 @@ class ChatController(
     private val ai: AiProvider,
     private val scope: CoroutineScope,
     private val speech: SpeechOutput,
+    private val memory: MemoryService,
 ) {
     /** Voice problems shown to the user (recognition or text-to-speech). */
     enum class NoticeKind { NO_MATCH, LANGUAGE_UNAVAILABLE, NO_RECOGNIZER, NETWORK, BUSY, PERMISSION, TTS_MISSING, OTHER }
@@ -62,8 +61,8 @@ class ChatController(
     val spokenReplyDone: SharedFlow<Unit> = _spokenReplyDone
 
     val activeConversation = MutableStateFlow<Long?>(null)
-    private val _avatar = MutableStateFlow(AvatarState.IDLE)
-    val avatarState: StateFlow<AvatarState> = _avatar
+    private val _state = MutableStateFlow(AssistantState.IDLE)
+    val state: StateFlow<AssistantState> = _state
     private val _speech = MutableStateFlow(0f)
     val speechLevel: StateFlow<Float> = _speech
     private val _busy = MutableStateFlow(false)
@@ -86,12 +85,12 @@ class ChatController(
     fun select(id: Long) { if (!_busy.value) activeConversation.value = id }
     fun newConversation() { if (!_busy.value) activeConversation.value = null }
 
-    /** Text typed in the input box: the character looks attentive. */
+    /** Text typed in the input box: status shows the assistant is attentive. */
     fun userTyping(active: Boolean) {
         if (_busy.value) return
-        val s = _avatar.value
-        if (active && (s == AvatarState.IDLE || s == AvatarState.INTERRUPTED)) _avatar.value = AvatarState.LISTENING
-        if (!active && s == AvatarState.LISTENING) _avatar.value = AvatarState.IDLE
+        val s = _state.value
+        if (active && (s == AssistantState.IDLE || s == AssistantState.INTERRUPTED)) _state.value = AssistantState.LISTENING
+        if (!active && s == AssistantState.LISTENING) _state.value = AssistantState.IDLE
     }
 
     /** [spoken]: the user said this by voice (affects reply style and whether it is read aloud). */
@@ -115,10 +114,10 @@ class ChatController(
     }
 
     /** Avatar state while the microphone is in use (only when no reply is running). */
-    fun voiceState(state: AvatarState, level: Float = 0f) {
+    fun voiceState(state: AssistantState, level: Float = 0f) {
         if (_busy.value) return
         settleJob?.cancel()
-        _avatar.value = state
+        _state.value = state
         _speech.value = level
     }
 
@@ -143,15 +142,18 @@ class ChatController(
     }
 
     private suspend fun streamReply(cid: Long, s: AppSettings, spoken: Boolean) {
-        _avatar.value = AvatarState.PROCESSING
-        val rows = dao.messageList(cid).map {
+        _state.value = AssistantState.PROCESSING
+        val stored = dao.messageList(cid)
+        val rows = stored.map {
             ConversationHistory.Row(
                 if (it.role == MessageRole.USER) ChatTurn.Role.USER else ChatTurn.Role.ASSISTANT,
                 it.text,
                 usable = it.status == MessageStatus.COMPLETE || (it.status == MessageStatus.STOPPED && it.text.isNotBlank()),
             )
         }
-        val c = s.character
+        val c = s.assistant
+        // Confirmed memory relevant to the latest user message (never suggestions).
+        val memories = runCatching { memory.contextFor(stored.lastOrNull { it.role == MessageRole.USER }?.text.orEmpty()) }.getOrDefault(emptyList())
         var speak = when (s.voice.speakMode) {
             SpeakMode.NEVER -> false
             SpeakMode.ALWAYS -> true
@@ -161,33 +163,32 @@ class ChatController(
         val request = ChatRequest(
             system = PromptBuilder.system(
                 PromptBuilder.Persona(
-                    characterName = c.displayName(),
-                    gender = if (c.gender == Gender.FEMALE) "female" else "male",
-                    personality = c.personality.name, speakingStyle = c.speakingStyle.name,
+                    tone = c.personality.name, speakingStyle = c.speakingStyle.name,
                     replyLanguage = c.replyLanguage.name, replyLength = c.replyLength.name,
                     userName = s.userName,
                 ),
                 LocalDate.now().toString(),
                 voice = speak,
+                memories = memories,
             ),
             turns = ConversationHistory.build(rows),
             model = s.model,
             effort = s.effort.wire,
         )
         val msgId = dao.insertMessage(MessageEntity(conversationId = cid, role = MessageRole.ASSISTANT, text = "", status = MessageStatus.STREAMING,
-            createdAt = System.currentTimeMillis(), characterName = c.displayName(), model = s.model))
+            createdAt = System.currentTimeMillis(), model = s.model))
 
         val buf = StringBuilder()
         var lastFlush = 0L
         var finalStatus = MessageStatus.STOPPED
         var usageIn = 0L; var usageOut = 0L; var model: String? = s.model
         var finished = false
-        val thinkingTimer = scope.launch { delay(1200); if (_avatar.value == AvatarState.PROCESSING) _avatar.value = AvatarState.THINKING }
+        val thinkingTimer = scope.launch { delay(1200); if (_state.value == AssistantState.PROCESSING) _state.value = AssistantState.THINKING }
         val chunker = SentenceChunker()
-        // With speech on, the avatar "speaks" when audio plays, not when text arrives.
+        // With speech on, the status is "speaking" when audio plays, not when text arrives.
         val speechWatch = if (speak) scope.launch {
             combine(speech.speaking, speech.level) { on, lv -> on to lv }.collect { (on, lv) ->
-                if (on) { thinkingTimer.cancel(); _avatar.value = AvatarState.SPEAKING; _speech.value = lv }
+                if (on) { thinkingTimer.cancel(); _state.value = AssistantState.SPEAKING; _speech.value = lv }
             }
         } else null
         fun say(sentence: String) {
@@ -205,7 +206,7 @@ class ChatController(
                             chunker.push(ev.text).forEach(::say)
                         } else {
                             thinkingTimer.cancel()
-                            _avatar.value = AvatarState.SPEAKING
+                            _state.value = AssistantState.SPEAKING
                             _speech.value = (0.35f + ev.text.length / 40f).coerceAtMost(1f)
                         }
                         buf.append(ev.text)
@@ -250,20 +251,21 @@ class ChatController(
             }
             _speech.value = 0f
             _busy.value = false
-            _avatar.value = when {
-                cancelled || status == MessageStatus.STOPPED -> AvatarState.INTERRUPTED
-                status == MessageStatus.COMPLETE -> AvatarState.IDLE
-                else -> AvatarState.ERROR
+            _state.value = when {
+                cancelled || status == MessageStatus.STOPPED -> AssistantState.INTERRUPTED
+                status == MessageStatus.COMPLETE -> AssistantState.IDLE
+                else -> AssistantState.ERROR
             }
-            if (_avatar.value != AvatarState.IDLE) {
-                val shown = _avatar.value
+            if (_state.value != AssistantState.IDLE) {
+                val shown = _state.value
                 settleJob = scope.launch {
-                    delay(if (shown == AvatarState.INTERRUPTED) 1800 else 6000)
-                    if (!_busy.value && _avatar.value == shown) _avatar.value = AvatarState.IDLE
+                    delay(if (shown == AssistantState.INTERRUPTED) 1800 else 6000)
+                    if (!_busy.value && _state.value == shown) _state.value = AssistantState.IDLE
                 }
             } else if (speak) {
                 _spokenReplyDone.tryEmit(Unit)
             }
+            if (status == MessageStatus.COMPLETE && s.memory.autoSuggest) memory.suggestFrom(cid)
         }
     }
 

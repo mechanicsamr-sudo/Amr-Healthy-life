@@ -33,12 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.amr.companion.MainViewModel
 import com.amr.companion.R
-import com.amr.companion.avatar.AvatarAppearance
-import com.amr.companion.avatar.AvatarState
-import com.amr.companion.avatar.PortraitAvatarRenderer
 import com.amr.companion.data.AppLanguage
 import com.amr.companion.data.AppSettings
-import com.amr.companion.data.Gender
 
 @Composable
 fun OnboardingScreen(vm: MainViewModel, s: AppSettings) {
@@ -62,28 +58,12 @@ fun OnboardingScreen(vm: MainViewModel, s: AppSettings) {
                 }
             }
             1 -> {
-                Text(stringResource(R.string.ob_character), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    listOf(Gender.FEMALE to R.string.female, Gender.MALE to R.string.male).forEach { (g, label) ->
-                        val sel = s.character.gender == g
-                        Surface(shape = RoundedCornerShape(18.dp),
-                            color = if (sel) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceContainer,
-                            modifier = Modifier.weight(1f).clickable { vm.update { it.copy(character = it.character.copy(gender = g)) } }) {
-                            Column(Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                PortraitAvatarRenderer.Avatar(AvatarAppearance.Placeholder(g == Gender.FEMALE), if (sel) AvatarState.LISTENING else AvatarState.IDLE, 0f, Modifier.fillMaxWidth())
-                                Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
-                            }
-                        }
-                    }
-                }
-                Note(stringResource(R.string.placeholder_note))
-                var name by remember { mutableStateOf(s.character.name) }
-                OutlinedTextField(name, { name = it; vm.update { st -> st.copy(character = st.character.copy(name = it.take(30))) } },
-                    label = { Text(stringResource(R.string.char_name)) }, placeholder = { Text(s.character.displayName()) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.ob_intro), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.ob_intro_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 var you by remember { mutableStateOf(s.userName) }
                 OutlinedTextField(you, { you = it; vm.update { st -> st.copy(userName = it.take(40)) } },
                     label = { Text(stringResource(R.string.your_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Note(stringResource(R.string.s_memory_note))
+                InfoCard(stringResource(R.string.ob_privacy_title), AppIcons.Mic) { Note(stringResource(R.string.ob_privacy_body)) }
             }
             else -> {
                 Text(stringResource(R.string.ob_key), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)

@@ -6,4 +6,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "AiPersonalLifeCompanion"
-include(":app", ":core:security", ":core:data", ":ai", ":avatar", ":voice")
+include(":app", ":core:security", ":core:data", ":ai", ":voice")

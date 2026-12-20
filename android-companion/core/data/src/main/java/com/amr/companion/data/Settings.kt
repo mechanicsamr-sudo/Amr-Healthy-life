@@ -10,10 +10,9 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-enum class Gender { FEMALE, MALE }
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class AppLanguage(val tag: String) { ARABIC("ar-EG"), ENGLISH("en") }
-/** Language the character replies in. */
+/** Language the assistant replies in. */
 enum class ReplyLanguage { EGYPTIAN_ARABIC, ENGLISH, MIXED }
 enum class Personality { WARM, MOTIVATING, ANALYTICAL, CALM }
 enum class SpeakingStyle { FRIENDLY, PROFESSIONAL, CONCISE }
@@ -33,17 +32,8 @@ data class VoiceSettings(
     val pitch: Float = 1.0f,
 )
 
-/**
- * The character is presentation only. It carries no memory of its own: all
- * conversations and (later) memory records belong to the user and are shared
- * by every character the user picks.
- */
-data class CharacterProfile(
-    val gender: Gender = Gender.FEMALE,
-    /** "builtin" or "custom" (custom = portrait picked by the user, stored in app files). */
-    val appearance: String = "builtin",
-    val customImagePath: String? = null,
-    val name: String = "",
+/** How the assistant talks. (Phase 1-2 had a visual character here; it was removed in Product Direction V2.) */
+data class AssistantProfile(
     val personality: Personality = Personality.WARM,
     val speakingStyle: SpeakingStyle = SpeakingStyle.FRIENDLY,
     val replyLanguage: ReplyLanguage = ReplyLanguage.EGYPTIAN_ARABIC,
@@ -52,9 +42,12 @@ data class CharacterProfile(
     val voiceId: String = "default",
     /** Text-to-speech voice name for English sentences. */
     val voiceIdEn: String = "default",
-) {
-    fun displayName(): String = name.ifBlank { if (gender == Gender.FEMALE) "Nour" else "Karim" }
-}
+)
+
+data class MemorySettings(
+    /** After each completed reply, ask Claude for memory suggestions (they still need the user's approval). */
+    val autoSuggest: Boolean = true,
+)
 
 data class AppSettings(
     val onboardingDone: Boolean = false,
@@ -63,8 +56,9 @@ data class AppSettings(
     val model: String = DEFAULT_MODEL,
     val effort: Effort = Effort.LOW,
     val userName: String = "",
-    val character: CharacterProfile = CharacterProfile(),
+    val assistant: AssistantProfile = AssistantProfile(),
     val voice: VoiceSettings = VoiceSettings(),
+    val memory: MemorySettings = MemorySettings(),
 ) {
     companion object {
         const val DEFAULT_MODEL = "claude-opus-5-5"
@@ -81,10 +75,9 @@ class SettingsRepository(private val context: Context) {
         val model = stringPreferencesKey("model")
         val effort = stringPreferencesKey("effort")
         val userName = stringPreferencesKey("user_name")
-        val gender = stringPreferencesKey("char_gender")
-        val appearance = stringPreferencesKey("char_appearance")
-        val image = stringPreferencesKey("char_image")
-        val name = stringPreferencesKey("char_name")
+        // Removed character settings (Phase 1-2); cleared on the next save.
+        val legacy = listOf("char_gender", "char_appearance", "char_image", "char_name").map { stringPreferencesKey(it) }
+        val autoSuggest = booleanPreferencesKey("memory_auto_suggest")
         val personality = stringPreferencesKey("char_personality")
         val style = stringPreferencesKey("char_style")
         val replyLang = stringPreferencesKey("char_reply_lang")
@@ -113,16 +106,14 @@ class SettingsRepository(private val context: Context) {
             p[K.model] = n.model
             p[K.effort] = n.effort.name
             p[K.userName] = n.userName
-            p[K.gender] = n.character.gender.name
-            p[K.appearance] = n.character.appearance
-            if (n.character.customImagePath != null) p[K.image] = n.character.customImagePath else p.remove(K.image)
-            p[K.name] = n.character.name
-            p[K.personality] = n.character.personality.name
-            p[K.style] = n.character.speakingStyle.name
-            p[K.replyLang] = n.character.replyLanguage.name
-            p[K.replyLen] = n.character.replyLength.name
-            p[K.voice] = n.character.voiceId
-            p[K.voiceEn] = n.character.voiceIdEn
+            K.legacy.forEach { p.remove(it) }
+            p[K.personality] = n.assistant.personality.name
+            p[K.style] = n.assistant.speakingStyle.name
+            p[K.replyLang] = n.assistant.replyLanguage.name
+            p[K.replyLen] = n.assistant.replyLength.name
+            p[K.voice] = n.assistant.voiceId
+            p[K.voiceEn] = n.assistant.voiceIdEn
+            p[K.autoSuggest] = n.memory.autoSuggest
             p[K.speakMode] = n.voice.speakMode.name
             p[K.handsFree] = n.voice.handsFree
             p[K.recognition] = n.voice.recognition.name
@@ -132,7 +123,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     private fun currentFrom(p: Preferences): AppSettings {
-        val d = AppSettings(); val c = CharacterProfile()
+        val d = AppSettings(); val c = AssistantProfile()
         return AppSettings(
             onboardingDone = p[K.onboarding] ?: false,
             language = p.enum(K.language, d.language),
@@ -140,9 +131,7 @@ class SettingsRepository(private val context: Context) {
             model = p[K.model] ?: d.model,
             effort = p.enum(K.effort, d.effort),
             userName = p[K.userName] ?: "",
-            character = CharacterProfile(
-                gender = p.enum(K.gender, c.gender), appearance = p[K.appearance] ?: c.appearance,
-                customImagePath = p[K.image], name = p[K.name] ?: "",
+            assistant = AssistantProfile(
                 personality = p.enum(K.personality, c.personality), speakingStyle = p.enum(K.style, c.speakingStyle),
                 replyLanguage = p.enum(K.replyLang, c.replyLanguage), replyLength = p.enum(K.replyLen, c.replyLength),
                 voiceId = p[K.voice] ?: c.voiceId, voiceIdEn = p[K.voiceEn] ?: c.voiceIdEn,
@@ -152,6 +141,7 @@ class SettingsRepository(private val context: Context) {
                 recognition = p.enum(K.recognition, d.voice.recognition),
                 rate = p[K.rate] ?: d.voice.rate, pitch = p[K.pitch] ?: d.voice.pitch,
             ),
+            memory = MemorySettings(autoSuggest = p[K.autoSuggest] ?: d.memory.autoSuggest),
         )
     }
 }

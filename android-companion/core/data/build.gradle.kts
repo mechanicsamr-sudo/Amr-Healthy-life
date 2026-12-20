@@ -23,3 +23,6 @@ dependencies {
     api(libs.coroutines.android)
     testImplementation(libs.junit)
 }
+
+// Room schema history: needed for generated (auto) migrations that keep user data.
+ksp { arg("room.schemaLocation", "$projectDir/schemas") }

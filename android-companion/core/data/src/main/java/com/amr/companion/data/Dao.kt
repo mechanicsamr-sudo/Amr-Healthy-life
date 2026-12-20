@@ -13,6 +13,8 @@ interface ConversationDao {
     @Query("SELECT * FROM conversations ORDER BY updatedAt DESC LIMIT 1") suspend fun latest(): ConversationEntity?
     @Query("UPDATE conversations SET updatedAt = :t WHERE id = :id") suspend fun touch(id: Long, t: Long)
     @Query("UPDATE conversations SET title = :title WHERE id = :id") suspend fun rename(id: Long, title: String)
+    @Query("SELECT * FROM conversations WHERE id = :id") suspend fun conversation(id: Long): ConversationEntity?
+    @Query("UPDATE conversations SET memoryCursor = :messageId WHERE id = :id") suspend fun setMemoryCursor(id: Long, messageId: Long)
     @Query("DELETE FROM conversations WHERE id = :id") suspend fun deleteConversation(id: Long)
     @Query("DELETE FROM conversations") suspend fun deleteAll()
 
