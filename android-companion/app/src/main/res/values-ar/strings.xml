@@ -117,4 +117,6 @@
     <string name="s_about_body">الإصدار %1$s · المرحلة الأولى (الأساس) · محرك الشخصية: %2$s</string>
     <string name="saved">اتحفظ</string>
     <string name="greet_with_name">%1$s يا %2$s</string>
+    <string name="s_key_paste">لصق</string>
+    <string name="s_key_format">مفاتيح Claude عادةً بتبدأ بـ sk-ant-. اتأكد إنك نسخت المفتاح كله.</string>
 </resources>

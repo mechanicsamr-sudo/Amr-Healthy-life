@@ -44,7 +44,9 @@ import com.amr.companion.data.Gender
 fun OnboardingScreen(vm: MainViewModel, s: AppSettings) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     val masked by vm.maskedKey.collectAsState()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Spacer(Modifier.height(12.dp))
         when (step) {
             0 -> {
@@ -58,7 +60,6 @@ fun OnboardingScreen(vm: MainViewModel, s: AppSettings) {
                         Text(label, Modifier.padding(18.dp), style = MaterialTheme.typography.titleMedium)
                     }
                 }
-                Button(onClick = { step = 1 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.next)) }
             }
             1 -> {
                 Text(stringResource(R.string.ob_character), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
@@ -83,22 +84,31 @@ fun OnboardingScreen(vm: MainViewModel, s: AppSettings) {
                 OutlinedTextField(you, { you = it; vm.update { st -> st.copy(userName = it.take(40)) } },
                     label = { Text(stringResource(R.string.your_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Note(stringResource(R.string.s_memory_note))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { step = 0 }) { Text(stringResource(R.string.back)) }
-                    Button(onClick = { step = 2 }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.next)) }
-                }
             }
             else -> {
                 Text(stringResource(R.string.ob_key), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.ob_key_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 AiKeySection(vm, s, showModel = false)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { step = 1 }) { Text(stringResource(R.string.back)) }
-                    Button(onClick = { vm.update { it.copy(onboardingDone = true) } }, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(if (masked == null) R.string.skip else R.string.finish))
-                    }
-                }
             }
         }
+        Spacer(Modifier.height(12.dp))
+    }
+    // Fixed action bar: stays visible above the keyboard instead of scrolling under it.
+    Surface(color = MaterialTheme.colorScheme.background, tonalElevation = 2.dp) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (step > 0) TextButton(onClick = { step -= 1 }) { Text(stringResource(R.string.back)) }
+            Button(
+                onClick = { if (step < 2) step += 1 else vm.update { it.copy(onboardingDone = true) } },
+                modifier = Modifier.weight(1f),
+            ) {
+                Text(stringResource(when {
+                    step < 2 -> R.string.next
+                    masked == null -> R.string.skip
+                    else -> R.string.finish
+                }))
+            }
+        }
+    }
     }
 }

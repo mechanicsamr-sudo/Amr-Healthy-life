@@ -1,7 +1,7 @@
 # Phase 1 Report – Foundation
 
-App: AI Personal Life Companion `com.amr.companion` 0.1.0-phase1 (versionCode 1)
-APK: `dist/AiLifeCompanion-phase1-v0.1.0.apk` (debug build, 32 MB)
+App: AI Personal Life Companion `com.amr.companion` 0.1.1-phase1 (versionCode 2)
+APK: `dist/AiLifeCompanion-phase1-v0.1.1.apk` (debug build, 32 MB)
 Target: Android 17 (targetSdk 37), runs on Android 13+ (minSdk 33)
 
 ## 1. Verification status
@@ -124,3 +124,9 @@ visually checked yet.
    latency and monthly cost, then decide with you before integrating.
 6. `RECORD_AUDIO` with clear in-app indicator and immediate stop.
 7. Before Phase 2: your device results for the checklist above.
+
+## 7. Device feedback log
+
+| Date | Build | Observation (S25 Ultra) | Action |
+|---|---|---|---|
+| 2026-12-20 | 0.1.0 | App installs and opens; Arabic RTL onboarding renders. On the key step the keyboard covered the Skip/Back buttons. | 0.1.1: action buttons moved to a fixed bar above the keyboard; key field gets Paste button, keyboard "Done" saves the key, autocorrect off, hint if the key does not start with `sk-ant-`. Not yet re-tested on device. |

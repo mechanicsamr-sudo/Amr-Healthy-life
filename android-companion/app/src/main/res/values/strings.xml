@@ -117,4 +117,6 @@
     <string name="s_about_body">Version %1$s · Phase 1 (Foundation) · avatar engine: %2$s</string>
     <string name="saved">Saved</string>
     <string name="greet_with_name">%1$s, %2$s</string>
+    <string name="s_key_paste">Paste</string>
+    <string name="s_key_format">Claude keys usually start with sk-ant-. Check that you copied the whole key.</string>
 </resources>

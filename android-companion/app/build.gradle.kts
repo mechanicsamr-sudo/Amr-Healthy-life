@@ -12,8 +12,8 @@ android {
         applicationId = "com.amr.companion"
         minSdk = 33            // Android 13+: per-app language (LocaleManager)
         targetSdk = 37         // Android 17
-        versionCode = 1
-        versionName = "0.1.0-phase1"
+        versionCode = 2
+        versionName = "0.1.1-phase1"
     }
 
     // Test-only signing key, committed on purpose so rebuilt APKs install over

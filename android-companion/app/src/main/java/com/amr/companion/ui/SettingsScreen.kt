@@ -142,12 +142,20 @@ fun AiKeySection(vm: MainViewModel, s: AppSettings, showModel: Boolean = true) {
     val masked by vm.maskedKey.collectAsState()
     val test by vm.test.collectAsState()
     var key by remember { mutableStateOf("") }
+    @Suppress("DEPRECATION") val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val save: () -> Unit = { vm.saveKey(key.trim()); key = ""; keyboard?.hide() }
     Note(masked?.let { stringResource(R.string.s_key_set, it) } ?: stringResource(R.string.s_key_none))
-    OutlinedTextField(key, { key = it }, label = { Text(stringResource(R.string.api_key)) }, singleLine = true,
-        visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+    OutlinedTextField(key, { key = it.trim() }, label = { Text(stringResource(R.string.api_key)) }, singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false,
+            imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { if (key.isNotBlank()) save() else keyboard?.hide() }),
+        supportingText = if (key.isNotBlank() && !key.startsWith("sk-ant-")) ({ Text(stringResource(R.string.s_key_format)) }) else null,
         modifier = Modifier.fillMaxWidth())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { vm.saveKey(key); key = "" }, enabled = key.isNotBlank()) { Text(stringResource(R.string.s_key_save)) }
+        OutlinedButton(onClick = { clipboard.getText()?.text?.trim()?.let { key = it } }) { Text(stringResource(R.string.s_key_paste)) }
+        Button(onClick = save, enabled = key.isNotBlank()) { Text(stringResource(R.string.s_key_save)) }
         if (masked != null) OutlinedButton(onClick = vm::removeKey) { Text(stringResource(R.string.s_key_remove)) }
     }
     if (masked != null) {

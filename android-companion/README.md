@@ -5,8 +5,8 @@ built in phases. Phase 1 delivers the foundation: architecture, home screen with
 a character, character customization, Arabic RTL / English LTR, and text
 conversation with Claude.
 
-- APK: [`dist/AiLifeCompanion-phase1-v0.1.0.apk`](dist/AiLifeCompanion-phase1-v0.1.0.apk)
-  (SHA-256 `bce1084dd52a7e12be6f378ba230bfacd51cd729312b36c9cad5fa64ab67302f`)
+- APK: [`dist/AiLifeCompanion-phase1-v0.1.1.apk`](dist/AiLifeCompanion-phase1-v0.1.1.apk)
+  (SHA-256 `ddcd2a6e8544c0691104c8c73130ab529535b78882e11d681a87d5c3417901da`)
 - Architecture and phase plan: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Test status, permissions, limitations, security, next phase: [`docs/PHASE1_REPORT.md`](docs/PHASE1_REPORT.md)
 
@@ -16,7 +16,7 @@ conversation with Claude.
 ## Install on the phone (S25 Ultra)
 
 1. Copy the APK to the phone (USB, Google Drive or Quick Share), or with a PC:
-   `adb install -r dist/AiLifeCompanion-phase1-v0.1.0.apk`
+   `adb install -r dist/AiLifeCompanion-phase1-v0.1.1.apk`
 2. Samsung: if installation is blocked, turn off **Settings → Security and privacy →
    Auto Blocker** while installing (turn it back on afterwards), and allow
    "Install unknown apps" for the app you open the APK from.
