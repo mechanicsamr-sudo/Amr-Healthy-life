@@ -37,6 +37,7 @@ class MemoryService(
     private val settings: SettingsRepository,
     private val ai: AiProvider,
     private val scope: CoroutineScope,
+    private val tasks: TaskService,
 ) {
     sealed interface State {
         data object Idle : State
@@ -68,13 +69,14 @@ class MemoryService(
         _state.value = State.Running(conversationId)
 
         val zone = ZoneId.systemDefault()
+        val openTasks = tasks.openRefs()
         val source = window.map {
             MemoryExtraction.SourceMessage(it.id, it.role, it.text.take(4000),
                 Instant.ofEpochMilli(it.createdAt).atZone(zone).toLocalDateTime().withNano(0).toString(), isNew = it.id > conv.memoryCursor)
         }
         val request = ChatRequest(
             system = MemoryExtraction.system(LocalDate.now().toString()),
-            turns = listOf(ChatTurn(ChatTurn.Role.USER, MemoryExtraction.userPrompt(source, memories.recentContents(60), memories.projectNames()))),
+            turns = listOf(ChatTurn(ChatTurn.Role.USER, MemoryExtraction.userPrompt(source, memories.recentContents(60), memories.projectNames(), openTasks))),
             model = s.model, effort = "low", maxTokens = 8000, jsonSchema = MemoryExtraction.schema,
         )
         val text = StringBuilder()
@@ -93,18 +95,20 @@ class MemoryService(
             _state.value = State.Failed(conversationId, it.kind, it.detail)
             return 0
         }
-        val candidates = if (refused) emptyList() else MemoryExtraction.parse(text.toString(), window.map { it.id }.toSet(), memories.allContents())
+        val result = if (refused) null else MemoryExtraction.parseAll(text.toString(), window.map { it.id }.toSet(), memories.allContents(), openTasks.map { it.id }.toSet())
+        val candidates = result?.items.orEmpty()
         val byId = window.associateBy { it.id }
         val now = System.currentTimeMillis()
         memories.insert(candidates.map { c ->
             MemoryEntity(
-                category = c.category, content = c.content, people = c.people.joinToString("; "), project = c.project,
+                category = c.category, content = c.content, people = c.people.joinToString("; "), project = c.project, owner = c.owner,
                 dueDate = c.dueDate, basis = c.basis, confidence = c.confidence, status = MemoryStatus.SUGGESTED,
                 sourceType = MemorySource.CHAT, sourceConversationId = conversationId, sourceMessageId = c.sourceMessageId,
                 sourceExcerpt = c.excerpt, occurredAt = c.sourceMessageId?.let { byId[it]?.createdAt } ?: now,
                 createdAt = now, updatedAt = now,
             )
         })
+        result?.let { tasks.suggest(it.taskUpdates, MemorySource.CHAT, conversationId) }
         conversations.setMemoryCursor(conversationId, msgs.last().id)
         _state.value = State.Done(conversationId, candidates.size, manual)
         candidates.size

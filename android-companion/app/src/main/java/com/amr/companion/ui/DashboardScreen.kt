@@ -37,12 +37,15 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun DashboardScreen(vm: MainViewModel, settings: AppSettings, go: (String) -> Unit, openChat: (Long?) -> Unit) {
+fun DashboardScreen(
+    vm: MainViewModel, settings: AppSettings, go: (String) -> Unit, open: (String) -> Unit, openChat: (Long?) -> Unit,
+    askToStart: Boolean, onAskHandled: () -> Unit,
+) {
     val state by vm.chat.state.collectAsState()
     val toReview by vm.suggestedCount.collectAsState()
-    val actionable by vm.actionable.collectAsState()
+    val tasks by vm.tasks.collectAsState()
+    val audio by vm.audioConversations.collectAsState()
     val convs by vm.conversations.collectAsState()
-    val listening by vm.voice.listening.collectAsState()
     val greet = stringResource(if (LocalTime.now().hour < 12) R.string.greet_morning else R.string.greet_evening)
     val today = LocalDate.now().toString()
 
@@ -68,10 +71,7 @@ fun DashboardScreen(vm: MainViewModel, settings: AppSettings, go: (String) -> Un
             onClick = { vm.update { it.copy(voice = it.voice.copy(handsFree = !it.voice.handsFree)) } },
             label = { Text(stringResource(R.string.v_hands_free)) })
 
-        InfoCard(stringResource(R.string.d_listening_title), AppIcons.Mic) {
-            Text(stringResource(if (listening) R.string.d_listening_on else R.string.d_listening_voice), style = MaterialTheme.typography.bodyMedium)
-            Note(stringResource(R.string.d_listening_continuous))
-        }
+        ListeningCard(vm, settings, openTimeline = { open("timeline") }, askToStart = askToStart, onAskHandled = onAskHandled)
 
         InfoCard(stringResource(R.string.d_review_title), AppIcons.Memory, onClick = { go("memory") }) {
             Text(if (toReview > 0) pluralStringResource(R.plurals.d_review_n, toReview, toReview) else stringResource(R.string.d_review_none),
@@ -79,13 +79,20 @@ fun DashboardScreen(vm: MainViewModel, settings: AppSettings, go: (String) -> Un
         }
 
         InfoCard(stringResource(R.string.d_upcoming_title), Icons.Outlined.CheckCircle, onClick = { go("tasks") }) {
-            if (actionable.isEmpty()) Note(stringResource(R.string.d_upcoming_none))
-            actionable.take(4).forEach { m ->
-                val overdue = m.dueDate != null && m.dueDate!! < today
+            val active = tasks.filter { it.active }
+            val overdue = active.count { (it.dueDate ?: "9") < today }
+            val suggested = tasks.count { it.suggestedStatus != null }
+            if (active.isEmpty()) Note(stringResource(R.string.d_upcoming_none))
+            else Text(stringResource(R.string.d_tasks_counts, active.size, overdue), style = MaterialTheme.typography.bodyMedium,
+                color = if (overdue > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+            if (suggested > 0) Text(stringResource(R.string.d_tasks_suggested, suggested), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+            active.filter { it.dueDate != null }.take(4).forEach { t ->
+                val due = t.dueDate.orEmpty()
+                val late = due < today
                 Row(verticalAlignment = Alignment.Top) {
-                    Text(m.dueDate?.let(::formatIsoDate) ?: "—", Modifier.padding(end = 10.dp), style = MaterialTheme.typography.labelMedium,
-                        color = if (overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
-                    Text(m.content, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(formatIsoDate(due), Modifier.padding(end = 10.dp), style = MaterialTheme.typography.labelMedium,
+                        color = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                    Text(t.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -100,6 +107,13 @@ fun DashboardScreen(vm: MainViewModel, settings: AppSettings, go: (String) -> Un
             }
         }
 
-        InfoCard(stringResource(R.string.d_today_title), Icons.Outlined.DateRange) { Note(stringResource(R.string.d_today_note)) }
+        InfoCard(stringResource(R.string.d_today_title), Icons.Outlined.DateRange, onClick = { open("timeline") }) {
+            val zone = java.time.ZoneId.systemDefault()
+            val todays = audio.filter { java.time.Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate().toString() == today }
+            if (todays.isEmpty()) Note(stringResource(R.string.d_today_none))
+            else Text(pluralStringResource(R.plurals.d_today_n, todays.size, todays.size), style = MaterialTheme.typography.bodyMedium)
+            todays.filter { it.title.isNotBlank() }.take(3).forEach { Text("• ${it.title}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Note(stringResource(R.string.d_today_note))
+        }
     }
 }

@@ -9,7 +9,11 @@ import com.amr.companion.ai.AiEvent
 import com.amr.companion.ai.ChatRequest
 import com.amr.companion.ai.ChatTurn
 import com.amr.companion.data.AppSettings
+import com.amr.companion.data.AudioConversationEntity
+import com.amr.companion.data.AudioStatus
 import com.amr.companion.data.ConversationEntity
+import com.amr.companion.data.TaskEntity
+import com.amr.companion.data.TranscriptSegmentEntity
 import com.amr.companion.data.MemoryEntity
 import com.amr.companion.data.MemoryStatus
 import com.amr.companion.data.ProjectSummary
@@ -90,7 +94,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _test.value = result
     }
 
-    suspend fun exportFile(): File = DataExport.write(getApplication(), c.db.conversations(), c.db.memories())
+    suspend fun exportFile(): File = DataExport.write(getApplication(), c.db.conversations(), c.db.memories(), c.db.tasks(), audioDao)
 
     /** Deletes all conversations. Memory records stay (their source link shows as deleted). */
     fun deleteAll() = viewModelScope.launch {
@@ -117,8 +121,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val actionable: StateFlow<List<MemoryEntity>> = memDao.actionable().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val conversations: StateFlow<List<ConversationEntity>> = c.db.conversations().conversations().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    fun confirmMemory(m: MemoryEntity) = viewModelScope.launch { memDao.update(m.copy(status = MemoryStatus.CONFIRMED, updatedAt = System.currentTimeMillis())) }
-    fun confirmAllSuggested() = viewModelScope.launch { memDao.confirmAllSuggested(System.currentTimeMillis()) }
+    fun confirmMemory(m: MemoryEntity) = viewModelScope.launch {
+        val confirmed = m.copy(status = MemoryStatus.CONFIRMED, updatedAt = System.currentTimeMillis())
+        memDao.update(confirmed)
+        c.tasks.onMemoryConfirmed(confirmed)
+    }
+    fun confirmAllSuggested() = viewModelScope.launch {
+        val pending = memDao.suggested()
+        memDao.confirmAllSuggested(System.currentTimeMillis())
+        pending.forEach { c.tasks.onMemoryConfirmed(it.copy(status = MemoryStatus.CONFIRMED)) }
+    }
     /** Reject a suggestion or delete a record: it is removed completely. */
     fun deleteMemory(id: Long) = viewModelScope.launch { memDao.delete(id) }
     fun deleteAllMemory() = viewModelScope.launch { memDao.deleteAll() }
@@ -126,9 +138,50 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Save an edit (an edited record counts as confirmed by the user) or a new manual record. */
     fun saveMemory(m: MemoryEntity) = viewModelScope.launch {
         val now = System.currentTimeMillis()
-        if (m.id == 0L) memDao.insert(m.copy(createdAt = now, updatedAt = now, occurredAt = now, status = MemoryStatus.CONFIRMED))
-        else memDao.update(m.copy(updatedAt = now, status = MemoryStatus.CONFIRMED))
+        if (m.id == 0L) {
+            val id = memDao.insert(m.copy(createdAt = now, updatedAt = now, occurredAt = now, status = MemoryStatus.CONFIRMED))
+            memDao.get(id)?.let { c.tasks.onMemoryConfirmed(it) }
+        } else {
+            val saved = m.copy(updatedAt = now, status = MemoryStatus.CONFIRMED)
+            memDao.update(saved)
+            c.tasks.onMemoryConfirmed(saved)
+        }
     }
 
     fun suggestMemories(conversationId: Long) = c.memory.suggestFrom(conversationId, manual = true)
+
+    // ---------------- Tasks (Phase 5) ----------------
+    val tasks: StateFlow<List<TaskEntity>> = c.db.tasks().observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val taskSuggestions: StateFlow<Int> = c.db.tasks().suggestionCount().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    fun setTaskStatus(t: TaskEntity, status: String) = viewModelScope.launch { c.tasks.setStatus(t, status) }
+    fun acceptTaskSuggestion(t: TaskEntity) = viewModelScope.launch { c.tasks.acceptSuggestion(t) }
+    fun dismissTaskSuggestion(t: TaskEntity) = viewModelScope.launch { c.tasks.dismissSuggestion(t) }
+    fun saveTask(t: TaskEntity) = viewModelScope.launch { c.tasks.save(t) }
+    fun deleteTask(id: Long) = viewModelScope.launch { c.tasks.delete(id) }
+
+    // ---------------- Listening (Phase 4) ----------------
+    val listening: StateFlow<ListeningHub.State> = ListeningHub.state
+    private val audioDao get() = c.audio.audio()
+    val audioConversations: StateFlow<List<AudioConversationEntity>> = audioDao.observeConversations().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val summarising: StateFlow<Set<Long>> = c.audioIntelligence.running
+    val transcriptSearch = MutableStateFlow("")
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val transcriptHits: StateFlow<List<TranscriptSegmentEntity>> = transcriptSearch.flatMapLatest { q ->
+        SearchText.match(q, all = true)?.let { audioDao.observeSearch(it) } ?: kotlinx.coroutines.flow.flowOf(emptyList())
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    fun segments(conversationId: Long) = audioDao.observeSegments(conversationId)
+
+    /** Route asked for by a notification (e.g. the schedule reminder). */
+    val pendingRoute = MutableStateFlow<String?>(null)
+
+    fun startListening() = ListeningService.start(getApplication())
+    fun stopListening() = ListeningService.stop(getApplication())
+    fun summarizeAudio(id: Long) = viewModelScope.launch {
+        audioDao.conversation(id)?.let { conv ->
+            if (conv.status == AudioStatus.SHORT || conv.status == AudioStatus.FAILED) audioDao.updateConversation(conv.copy(status = AudioStatus.CLOSED))
+        }
+        c.audioIntelligence.summarize(id)
+    }
+    fun deleteAudioConversation(id: Long) = viewModelScope.launch { audioDao.deleteConversation(id) }
+    fun deleteAllTranscripts() = viewModelScope.launch { if (!listening.value.running) audioDao.deleteAll() }
 }

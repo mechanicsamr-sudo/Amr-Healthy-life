@@ -21,6 +21,7 @@ dependencies {
     ksp(libs.room.compiler)
     api(libs.datastore.preferences)
     api(libs.coroutines.android)
+    implementation(libs.sqlcipher)
     testImplementation(libs.junit)
 }
 

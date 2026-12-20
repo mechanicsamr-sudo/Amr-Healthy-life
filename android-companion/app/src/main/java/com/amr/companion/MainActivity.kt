@@ -30,14 +30,20 @@ class MainActivity : ComponentActivity() {
         (application as CompanionApp).voice.onForeground(true)
     }
 
-    /** Leaving the screen closes the microphone (no background listening in this phase). */
+    /** Leaving the screen closes the voice-chat microphone (Listening mode is a separate, visible service). */
     override fun onStop() {
         (application as CompanionApp).voice.onForeground(false)
         super.onStop()
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(Notifications.EXTRA_OPEN)?.let { vm.pendingRoute.value = it }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) intent?.getStringExtra(Notifications.EXTRA_OPEN)?.let { vm.pendingRoute.value = it }
         enableEdgeToEdge()
         setContent {
             val s by vm.settings.collectAsState()

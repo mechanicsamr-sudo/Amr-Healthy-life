@@ -34,8 +34,13 @@ object MemoryBasis { const val STATED = "stated"; const val INFERRED = "inferred
 /** suggested = waiting for the user's review; confirmed = approved (used by the assistant). */
 object MemoryStatus { const val SUGGESTED = "suggested"; const val CONFIRMED = "confirmed" }
 
-/** Where a record came from. Later phases add audio, call, whatsapp, email, document. */
-object MemorySource { const val CHAT = "chat"; const val MANUAL = "manual" }
+/** Where a record came from. Later phases add call, whatsapp, email, document. */
+object MemorySource {
+    const val CHAT = "chat"
+    const val MANUAL = "manual"
+    /** A conversation recorded by Listening mode; sourceConversationId is the audio conversation id. */
+    const val AUDIO = "audio"
+}
 
 /**
  * One structured piece of personal memory. Every source (chat now; audio,
@@ -54,6 +59,8 @@ data class MemoryEntity(
     /** People involved, separated by "; ". */
     val people: String = "",
     val project: String? = null,
+    /** For tasks and commitments: who has to act ([TaskOwner.ME], a person, or null). */
+    val owner: String? = null,
     /** ISO date (yyyy-MM-dd) when the record has a deadline or date. */
     val dueDate: String? = null,
     val basis: String = MemoryBasis.STATED,
@@ -138,4 +145,10 @@ abstract class MemoryDao {
     @Query("SELECT DISTINCT project FROM memories WHERE project IS NOT NULL AND project != '' ORDER BY updatedAt DESC LIMIT 50")
     abstract suspend fun projectNames(): List<String>
     @Query("SELECT * FROM memories ORDER BY id") abstract suspend fun all(): List<MemoryEntity>
+    @Query("SELECT * FROM memories WHERE id = :id") abstract suspend fun get(id: Long): MemoryEntity?
+    @Query("SELECT * FROM memories WHERE status = 'suggested'") abstract suspend fun suggested(): List<MemoryEntity>
+    /** Confirmed actionable records that have no task yet (backfill after the Phase 5 upgrade). */
+    @Query("""SELECT * FROM memories WHERE status = 'confirmed' AND category IN ('commitment','task','deadline')
+              AND id NOT IN (SELECT sourceMemoryId FROM tasks WHERE sourceMemoryId IS NOT NULL)""")
+    abstract suspend fun confirmedActionableWithoutTask(): List<MemoryEntity>
 }

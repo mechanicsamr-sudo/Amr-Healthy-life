@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +50,26 @@ data class MemorySettings(
     val autoSuggest: Boolean = true,
 )
 
+/** Language Listening mode transcribes. The recogniser handles one language per session. */
+enum class ListenLanguage(val tag: String) { ARABIC_EG("ar-EG"), ENGLISH("en-US") }
+
+data class ListeningSettings(
+    val language: ListenLanguage = ListenLanguage.ARABIC_EG,
+    /** Summarise each audio conversation with Claude when it ends (one request each). */
+    val autoSummarize: Boolean = true,
+    /** A pause longer than this starts a new audio conversation. */
+    val gapMinutes: Int = 3,
+    /** Listening stops by itself after this many hours. */
+    val maxHours: Int = 2,
+    /** Daily reminder to start listening (Android does not let an app start the microphone by itself). */
+    val scheduleEnabled: Boolean = false,
+    /** Minutes after midnight. */
+    val scheduleStart: Int = 9 * 60,
+    val scheduleEnd: Int = 17 * 60,
+    /** ISO days of week (1 = Monday … 7 = Sunday). Default: Sunday to Thursday. */
+    val scheduleDays: Set<Int> = setOf(7, 1, 2, 3, 4),
+)
+
 data class AppSettings(
     val onboardingDone: Boolean = false,
     val language: AppLanguage = AppLanguage.ARABIC,
@@ -59,6 +80,7 @@ data class AppSettings(
     val assistant: AssistantProfile = AssistantProfile(),
     val voice: VoiceSettings = VoiceSettings(),
     val memory: MemorySettings = MemorySettings(),
+    val listening: ListeningSettings = ListeningSettings(),
 ) {
     companion object {
         const val DEFAULT_MODEL = "claude-opus-5-5"
@@ -89,6 +111,14 @@ class SettingsRepository(private val context: Context) {
         val recognition = stringPreferencesKey("voice_recognition")
         val rate = floatPreferencesKey("voice_rate")
         val pitch = floatPreferencesKey("voice_pitch")
+        val lLang = stringPreferencesKey("listen_language")
+        val lAuto = booleanPreferencesKey("listen_auto_summary")
+        val lGap = intPreferencesKey("listen_gap_minutes")
+        val lMax = intPreferencesKey("listen_max_hours")
+        val lSched = booleanPreferencesKey("listen_schedule")
+        val lStart = intPreferencesKey("listen_schedule_start")
+        val lEnd = intPreferencesKey("listen_schedule_end")
+        val lDays = stringPreferencesKey("listen_schedule_days")
     }
 
     private inline fun <reified E : Enum<E>> Preferences.enum(key: Preferences.Key<String>, def: E): E =
@@ -119,6 +149,14 @@ class SettingsRepository(private val context: Context) {
             p[K.recognition] = n.voice.recognition.name
             p[K.rate] = n.voice.rate
             p[K.pitch] = n.voice.pitch
+            p[K.lLang] = n.listening.language.name
+            p[K.lAuto] = n.listening.autoSummarize
+            p[K.lGap] = n.listening.gapMinutes
+            p[K.lMax] = n.listening.maxHours
+            p[K.lSched] = n.listening.scheduleEnabled
+            p[K.lStart] = n.listening.scheduleStart
+            p[K.lEnd] = n.listening.scheduleEnd
+            p[K.lDays] = n.listening.scheduleDays.sorted().joinToString(",")
         }
     }
 
@@ -142,6 +180,15 @@ class SettingsRepository(private val context: Context) {
                 rate = p[K.rate] ?: d.voice.rate, pitch = p[K.pitch] ?: d.voice.pitch,
             ),
             memory = MemorySettings(autoSuggest = p[K.autoSuggest] ?: d.memory.autoSuggest),
+            listening = d.listening.let { l ->
+                ListeningSettings(
+                    language = p.enum(K.lLang, l.language), autoSummarize = p[K.lAuto] ?: l.autoSummarize,
+                    gapMinutes = p[K.lGap] ?: l.gapMinutes, maxHours = p[K.lMax] ?: l.maxHours,
+                    scheduleEnabled = p[K.lSched] ?: l.scheduleEnabled,
+                    scheduleStart = p[K.lStart] ?: l.scheduleStart, scheduleEnd = p[K.lEnd] ?: l.scheduleEnd,
+                    scheduleDays = p[K.lDays]?.split(',')?.mapNotNull { it.toIntOrNull()?.takeIf { d -> d in 1..7 } }?.toSet() ?: l.scheduleDays,
+                )
+            },
         )
     }
 }

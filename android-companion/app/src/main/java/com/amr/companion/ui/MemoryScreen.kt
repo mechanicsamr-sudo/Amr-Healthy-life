@@ -58,7 +58,7 @@ import java.time.LocalDate
 private enum class StatusFilter { ALL, REVIEW, CONFIRMED }
 
 @Composable
-fun MemoryScreen(vm: MainViewModel, projectFilter: String?, openConversation: (Long) -> Unit) {
+fun MemoryScreen(vm: MainViewModel, projectFilter: String?, openConversation: (Long) -> Unit, openTimeline: () -> Unit) {
     val items by vm.memories.collectAsState()
     val query by vm.memorySearch.collectAsState()
     val toReview by vm.suggestedCount.collectAsState()
@@ -102,10 +102,10 @@ fun MemoryScreen(vm: MainViewModel, projectFilter: String?, openConversation: (L
             } else {
                 LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(shown, key = { it.id }) { m ->
-                        MemoryCard(m, m.sourceConversationId?.let { convById[it] },
+                        MemoryCard(m, m.sourceConversationId?.takeIf { m.sourceType == MemorySource.CHAT }?.let { convById[it] },
                             onConfirm = { vm.confirmMemory(m) }, onEdit = { editing = m },
                             onDelete = { if (m.status == MemoryStatus.SUGGESTED) vm.deleteMemory(m.id) else deleting = m },
-                            onSource = { m.sourceConversationId?.takeIf { convById.containsKey(it) }?.let(openConversation) })
+                            onSource = { if (m.sourceType == MemorySource.AUDIO) openTimeline() else m.sourceConversationId?.takeIf { convById.containsKey(it) }?.let(openConversation) })
                     }
                 }
             }
@@ -142,16 +142,19 @@ fun MemoryCard(m: MemoryEntity, source: ConversationEntity?, onConfirm: () -> Un
                 if (m.people.isNotBlank()) add(stringResource(R.string.mem_people, m.people))
                 m.project?.let { add(stringResource(R.string.mem_project, it)) }
                 m.dueDate?.let { add(stringResource(R.string.mem_due, formatIsoDate(it))) }
+                m.owner?.let { add(if (it == "me") stringResource(R.string.t_owner_me) else stringResource(R.string.t_owner, it)) }
             }
             if (meta.isNotEmpty()) Text(meta.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
             // Why do you remember this: source + quote
             val src = when {
                 m.sourceType == MemorySource.MANUAL -> stringResource(R.string.mem_src_manual, formatDate(m.createdAt))
+                m.sourceType == MemorySource.AUDIO -> stringResource(R.string.mem_src_audio, formatDate(m.occurredAt))
                 source != null -> stringResource(R.string.mem_src_chat, source.title, formatDate(m.occurredAt))
                 else -> stringResource(R.string.mem_src_deleted, formatDate(m.occurredAt))
             }
-            Text(src, style = MaterialTheme.typography.labelSmall, color = if (source != null) cs.primary else cs.onSurfaceVariant,
-                modifier = if (source != null) Modifier.clickable(onClick = onSource) else Modifier)
+            val linked = source != null || m.sourceType == MemorySource.AUDIO
+            Text(src, style = MaterialTheme.typography.labelSmall, color = if (linked) cs.primary else cs.onSurfaceVariant,
+                modifier = if (linked) Modifier.clickable(onClick = onSource) else Modifier)
             if (m.sourceExcerpt.isNotBlank()) Text("“${m.sourceExcerpt}”", style = MaterialTheme.typography.bodySmall, fontStyle = FontStyle.Italic, color = cs.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (suggested) Button(onClick = onConfirm) { Text(stringResource(R.string.mem_confirm)) }

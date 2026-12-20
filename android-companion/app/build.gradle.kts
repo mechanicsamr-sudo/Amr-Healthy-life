@@ -12,8 +12,11 @@ android {
         applicationId = "com.amr.companion"
         minSdk = 33            // Android 13+: per-app language (LocaleManager)
         targetSdk = 37         // Android 17
-        versionCode = 4
-        versionName = "0.3.0-phase3"
+        versionCode = 5
+        versionName = "0.5.0-phase5"
+        // The S25 Ultra and all current flagship phones are 64-bit ARM; this keeps
+        // the SQLCipher native library small (other ABIs are dropped).
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     // Test-only signing key, committed on purpose so rebuilt APKs install over

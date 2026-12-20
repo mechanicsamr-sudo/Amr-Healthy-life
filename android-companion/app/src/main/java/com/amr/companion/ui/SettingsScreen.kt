@@ -55,6 +55,7 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings) {
     fun asst(t: (AssistantProfile) -> AssistantProfile) = vm.update { it.copy(assistant = t(it.assistant)) }
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmMemDelete by remember { mutableStateOf(false) }
+    var confirmAudioDelete by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         SectionCard(R.string.s_assistant) {
@@ -80,6 +81,8 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings) {
         }
 
         SectionCard(R.string.s_voice) { VoiceSettingsSection(vm, s) }
+
+        SectionCard(R.string.l_s_title) { ListeningSettingsSection(vm, s, confirmDeleteAll = { confirmAudioDelete = true }) }
 
         SectionCard(R.string.s_app) {
             var you by remember(s.userName) { mutableStateOf(s.userName) }
@@ -122,6 +125,12 @@ fun SettingsScreen(vm: MainViewModel, s: AppSettings) {
         }
     }
 
+    if (confirmAudioDelete) AlertDialog(
+        onDismissRequest = { confirmAudioDelete = false },
+        text = { Text(stringResource(R.string.l_s_delete_confirm)) },
+        confirmButton = { TextButton(onClick = { vm.deleteAllTranscripts(); confirmAudioDelete = false }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { confirmAudioDelete = false }) { Text(stringResource(R.string.cancel)) } },
+    )
     if (confirmMemDelete) AlertDialog(
         onDismissRequest = { confirmMemDelete = false },
         text = { Text(stringResource(R.string.s_mem_delete_confirm)) },

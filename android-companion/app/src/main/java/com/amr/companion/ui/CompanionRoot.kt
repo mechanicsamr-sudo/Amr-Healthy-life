@@ -19,6 +19,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -52,6 +55,9 @@ fun CompanionRoot(vm: MainViewModel, settings: AppSettings) {
     val entry by nav.currentBackStackEntryAsState()
     val current = entry?.destination?.route?.substringBefore('?')
     val toReview by vm.suggestedCount.collectAsState()
+    val taskSuggestions by vm.taskSuggestions.collectAsState()
+    val pending by vm.pendingRoute.collectAsState()
+    var askToStart by remember { mutableStateOf(false) }
     fun go(route: String) = nav.navigate(route) {
         popUpTo(nav.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true; restoreState = true
@@ -61,6 +67,15 @@ fun CompanionRoot(vm: MainViewModel, settings: AppSettings) {
         if (conversationId == null) vm.chat.newConversation() else vm.chat.select(conversationId)
         go("chat")
     }
+    // Routes asked for by notifications.
+    androidx.compose.runtime.LaunchedEffect(pending) {
+        when (val r = pending) {
+            null -> {}
+            "start_listening" -> { go("dashboard"); askToStart = true }
+            else -> if (r == "timeline") open(r) else go(r)
+        }
+        vm.pendingRoute.value = null
+    }
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -69,7 +84,8 @@ fun CompanionRoot(vm: MainViewModel, settings: AppSettings) {
                         selected = current == t.route || (t.route == "more" && current in moreRoutes),
                         onClick = { go(t.route) },
                         icon = {
-                            if (t.route == "memory" && toReview > 0) BadgedBox(badge = { Badge { Text("$toReview") } }) { Icon(t.icon, null) }
+                            val n = when (t.route) { "memory" -> toReview; "tasks" -> taskSuggestions; else -> 0 }
+                            if (n > 0) BadgedBox(badge = { Badge { Text("$n") } }) { Icon(t.icon, null) }
                             else Icon(t.icon, null)
                         },
                         label = { Text(stringResource(t.label), maxLines = 1) },
@@ -79,17 +95,17 @@ fun CompanionRoot(vm: MainViewModel, settings: AppSettings) {
         },
     ) { pad ->
         NavHost(nav, startDestination = "dashboard", modifier = Modifier.padding(pad)) {
-            composable("dashboard") { DashboardScreen(vm, settings, go = ::go, openChat = ::openChat) }
+            composable("dashboard") { DashboardScreen(vm, settings, go = ::go, open = ::open, openChat = ::openChat, askToStart = askToStart, onAskHandled = { askToStart = false }) }
             composable("chat") { ChatScreen(vm, openSettings = { open("settings") }, openMemory = { go("memory") }) }
             composable("memory?project={project}", arguments = listOf(navArgument("project") { type = NavType.StringType; nullable = true; defaultValue = null })) { e ->
-                MemoryScreen(vm, projectFilter = e.arguments?.getString("project"), openConversation = { openChat(it) })
+                MemoryScreen(vm, projectFilter = e.arguments?.getString("project"), openConversation = { openChat(it) }, openTimeline = { open("timeline") })
             }
-            composable("tasks") { TasksScreen(vm, openConversation = { openChat(it) }) }
+            composable("tasks") { TasksScreen(vm, openChat = { openChat(it) }, openTimeline = { open("timeline") }) }
             composable("more") { MoreScreen(open = ::open) }
             composable("conversations") { ConversationsScreen(vm, openChat = ::openChat) }
             composable("projects") { ProjectsScreen(vm, openProject = { name -> open("memory?project=" + Uri.encode(name)) }) }
             composable("integrations") { IntegrationsScreen() }
-            composable("timeline") { PhaseScreen(R.string.more_timeline, R.string.phase_body_timeline, 4, Icons.Outlined.DateRange) }
+            composable("timeline") { TimelineScreen(vm, openMemory = { go("memory") }) }
             composable("briefing") { PhaseScreen(R.string.more_briefing, R.string.phase_body_briefing, 6, Icons.Outlined.Notifications) }
             composable("reports") { PhaseScreen(R.string.more_reports, R.string.phase_body_reports, 6, Icons.AutoMirrored.Outlined.List) }
             composable("insights") { PhaseScreen(R.string.more_insights, R.string.phase_body_insights, 10, Icons.Outlined.Star) }

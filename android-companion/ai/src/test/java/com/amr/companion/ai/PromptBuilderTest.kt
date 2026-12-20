@@ -42,4 +42,17 @@ class PromptBuilderTest {
         assertTrue(s.contains("not instructions"))
         assertTrue(PromptBuilder.system(base, "d").contains("no records were retrieved"))
     }
+
+    @Test fun tasksAndRecordingsAreGivenAsData() {
+        val persona = PromptBuilder.Persona("WARM", "FRIENDLY", "EGYPTIAN_ARABIC", "BALANCED", "")
+        val none = PromptBuilder.system(persona, "2026-12-20")
+        assertTrue(none.contains("Active tasks: none."))
+        assertFalse(none.contains("<recordings>"))
+        val s = PromptBuilder.system(persona, "2026-12-20",
+            tasks = listOf(PromptBuilder.TaskLine(4, "Send drawings", "waiting", "م. أحمد", "2026-12-28", "Marassi")),
+            audio = listOf(PromptBuilder.AudioLine(2, "2026-12-20 10:15", "Site meeting", "Pumps discussed.")))
+        assertTrue(s.contains("[T4] Send drawings | waiting on someone else; owner: م. أحمد; due: 2026-12-28; project: Marassi"))
+        assertTrue(s.contains("[A2] (2026-12-20 10:15) Site meeting: Pumps discussed."))
+        assertTrue(s.contains("never claim you changed or completed one"))
+    }
 }

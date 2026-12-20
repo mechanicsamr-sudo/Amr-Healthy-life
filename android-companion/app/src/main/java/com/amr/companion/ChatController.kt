@@ -50,6 +50,8 @@ class ChatController(
     private val scope: CoroutineScope,
     private val speech: SpeechOutput,
     private val memory: MemoryService,
+    private val tasks: TaskService,
+    private val audio: AudioIntelligence,
 ) {
     /** Voice problems shown to the user (recognition or text-to-speech). */
     enum class NoticeKind { NO_MATCH, LANGUAGE_UNAVAILABLE, NO_RECOGNIZER, NETWORK, BUSY, PERMISSION, TTS_MISSING, OTHER }
@@ -154,6 +156,8 @@ class ChatController(
         val c = s.assistant
         // Confirmed memory relevant to the latest user message (never suggestions).
         val memories = runCatching { memory.contextFor(stored.lastOrNull { it.role == MessageRole.USER }?.text.orEmpty()) }.getOrDefault(emptyList())
+        val taskLines = runCatching { tasks.promptLines() }.getOrDefault(emptyList())
+        val audioLines = runCatching { audio.promptLines() }.getOrDefault(emptyList())
         var speak = when (s.voice.speakMode) {
             SpeakMode.NEVER -> false
             SpeakMode.ALWAYS -> true
@@ -170,6 +174,8 @@ class ChatController(
                 LocalDate.now().toString(),
                 voice = speak,
                 memories = memories,
+                tasks = taskLines,
+                audio = audioLines,
             ),
             turns = ConversationHistory.build(rows),
             model = s.model,

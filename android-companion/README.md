@@ -1,4 +1,4 @@
-# AI Life Intelligence (Android) – Phase 3
+# AI Life Intelligence (Android) – Phases 4–5
 
 An AI-powered life intelligence and personal memory system for Android, in
 Egyptian Arabic and English, built in phases. Product Direction V2 removed the
@@ -18,25 +18,35 @@ virtual character: this is a conventional app.
   - You confirm, edit or reject each one.
   - Confirmed memory is searchable (Arabic and English) and used in chat.
   - Includes the Dashboard, Memory, Tasks, Projects, Conversations and Integrations screens.
+- **Phase 4, Listening mode:**
+  - You start it, after consent. It runs as a visible foreground service with a notification, Stop, a time limit and an optional schedule reminder.
+  - It pauses during calls and voice chat. Calls are not recorded.
+  - On-device transcription (Arabic or English), split into conversations.
+  - Claude summaries and memory and task suggestions for your review.
+  - Timeline with transcript search. Transcripts are stored encrypted (SQLCipher).
+- **Phase 5, Tasks:**
+  - Tasks with status, owner, due date and source, created from confirmed commitments.
+  - Status suggestions backed by evidence, which you confirm.
 
 **Files**
-- APK: [`dist/AiLifeCompanion-phase3-v0.3.0.apk`](dist/AiLifeCompanion-phase3-v0.3.0.apk)
-  (SHA-256 `561ad1f9528b942d03c5d4fe1ae1ccfc40c091911a6a25ae5e3c5207f7072efa`)
+- APK: [`dist/AiLifeCompanion-phase5-v0.5.0.apk`](dist/AiLifeCompanion-phase5-v0.5.0.apk)
+  (SHA-256 `80a407cd2f59192fc4702bddf0a7d0a822f643b40d456b28763cd5f3a0b3f3f4`)
 - Product direction, architecture, roadmap and limitations: [`docs/PRODUCT_DIRECTION_V2.md`](docs/PRODUCT_DIRECTION_V2.md)
 - Phase reports: [`docs/PHASE1_REPORT.md`](docs/PHASE1_REPORT.md),
-  [`docs/PHASE2_REPORT.md`](docs/PHASE2_REPORT.md), [`docs/PHASE3_REPORT.md`](docs/PHASE3_REPORT.md).
+  [`docs/PHASE2_REPORT.md`](docs/PHASE2_REPORT.md), [`docs/PHASE3_REPORT.md`](docs/PHASE3_REPORT.md),
+  [`docs/PHASE4_5_REPORT.md`](docs/PHASE4_5_REPORT.md).
   Each covers test status, the device checklist, permissions, limitations, security and the next phase.
 
 **Status**
 - Implemented and the build is verified.
-- Unit tests pass (29/29).
+- Unit tests pass (41/41).
 - Lint shows 0 errors.
 - **Not yet tested on an emulator or a physical device.** No feature is marked PASS.
 
 ## Install on the phone (S25 Ultra)
 
 1. Copy the APK to the phone (USB, Google Drive or Quick Share), or with a PC:
-   `adb install -r dist/AiLifeCompanion-phase3-v0.3.0.apk`.
+   `adb install -r dist/AiLifeCompanion-phase5-v0.5.0.apk`.
    It installs over earlier versions and is meant to keep your conversations.
 2. Samsung: if installation is blocked, turn off **Settings → Security and privacy →
    Auto Blocker** while installing (turn it back on afterwards), and allow
@@ -44,7 +54,9 @@ virtual character: this is a conventional app.
 3. Play Protect may warn about an unknown developer: choose *Install anyway*.
 4. Permissions:
    - Internet.
-   - Microphone: asked the first time you tap Talk, and used only while "Listening" is shown.
+   - Microphone: asked the first time you tap Talk or start Listening mode. It is used only while voice chat or the listening notification is shown.
+   - Notifications: for the listening notification, its Stop button and schedule reminders.
+5. For long listening sessions, set the app's battery use to **Unrestricted** (Settings → Apps → the app → Battery).
 
 ## First run
 
@@ -75,10 +87,10 @@ Requirements: JDK 21, Android SDK with `platforms;android-37.2` and
 
 | Module | Purpose |
 |---|---|
-| `app` | Compose UI, navigation, chat orchestration, memory service, settings, export |
+| `app` | Compose UI, navigation, chat orchestration, memory and task services, listening service and schedule, audio summaries, settings, export |
 | `ai` | Provider interface, Claude streaming provider, system prompt, history, memory extraction |
-| `voice` | Speech recognition, text-to-speech, sentence streaming for speech |
-| `core/data` | Room database (conversations, messages, memories + FTS), search normalisation, DataStore settings |
+| `voice` | Speech recognition, long-form recognizer for listening mode, text-to-speech, sentence streaming |
+| `core/data` | Room database (conversations, messages, memories + FTS, tasks), encrypted SQLCipher transcript database, search normalisation, DataStore settings |
 | `core/security` | Android Keystore encrypted secret store |
 
 The web apps in the repository root (gym PWA, LIFE OS) and

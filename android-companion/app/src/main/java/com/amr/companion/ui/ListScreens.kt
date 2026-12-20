@@ -49,42 +49,6 @@ import androidx.compose.ui.unit.dp
 import com.amr.companion.MainViewModel
 import com.amr.companion.R
 import com.amr.companion.data.ConversationEntity
-import java.time.LocalDate
-
-/** Commitments, tasks and deadlines from confirmed memory. Full task tracking comes later. */
-@Composable
-fun TasksScreen(vm: MainViewModel, openConversation: (Long) -> Unit) {
-    val items by vm.actionable.collectAsState()
-    val convs by vm.conversations.collectAsState()
-    val convById = remember(convs) { convs.associateBy { it.id } }
-    val today = LocalDate.now().toString()
-    var deleting by remember { mutableStateOf<Long?>(null) }
-    LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
-        item { Note(stringResource(R.string.tasks_note)) }
-        if (items.isEmpty()) item { EmptyState(stringResource(R.string.tasks_empty)) }
-        val overdue = items.filter { it.dueDate != null && it.dueDate!! < today }
-        val upcoming = items.filter { it.dueDate != null && it.dueDate!! >= today }
-        val undated = items.filter { it.dueDate == null }
-        listOf(R.string.tasks_overdue to overdue, R.string.tasks_upcoming to upcoming, R.string.tasks_undated to undated).forEach { (title, list) ->
-            if (list.isNotEmpty()) {
-                item {
-                    Text(stringResource(title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-                        color = if (title == R.string.tasks_overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                }
-                items(list, key = { it.id }) { m ->
-                    MemoryCard(m, m.sourceConversationId?.let { convById[it] }, onConfirm = { vm.confirmMemory(m) }, onEdit = null,
-                        onDelete = { deleting = m.id },
-                        onSource = { m.sourceConversationId?.takeIf { convById.containsKey(it) }?.let(openConversation) })
-                }
-            }
-        }
-    }
-    deleting?.let { id ->
-        AlertDialog(onDismissRequest = { deleting = null }, text = { Text(stringResource(R.string.mem_delete_confirm)) },
-            confirmButton = { TextButton(onClick = { vm.deleteMemory(id); deleting = null }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } })
-    }
-}
 
 @Composable
 fun ProjectsScreen(vm: MainViewModel, openProject: (String) -> Unit) {
@@ -129,7 +93,7 @@ private data class MoreItem(val route: String, val title: Int, val status: Int, 
 @Composable
 fun MoreScreen(open: (String) -> Unit) {
     val rows = listOf(
-        MoreItem("timeline", R.string.more_timeline, R.string.status_phase4, Icons.Outlined.DateRange),
+        MoreItem("timeline", R.string.more_timeline, R.string.status_available_listening, Icons.Outlined.DateRange),
         MoreItem("conversations", R.string.more_conversations, R.string.status_available, AppIcons.Chat),
         MoreItem("projects", R.string.more_projects, R.string.status_available_memory, Icons.Outlined.Build),
         MoreItem("briefing", R.string.more_briefing, R.string.status_phase6, Icons.Outlined.Notifications),
@@ -150,13 +114,13 @@ private data class Source(val title: Int, val status: Int, val detail: Int, val 
 fun IntegrationsScreen() {
     val sources = listOf(
         Source(R.string.int_chat, R.string.status_available, R.string.int_chat_d, AppIcons.Chat),
-        Source(R.string.int_listening, R.string.status_phase4, R.string.int_listening_d, AppIcons.Mic),
+        Source(R.string.int_listening, R.string.status_available_test, R.string.int_listening_d, AppIcons.Mic),
         Source(R.string.int_calls, R.string.status_phase9, R.string.int_calls_d, Icons.Outlined.Call),
         Source(R.string.int_whatsapp, R.string.status_phase8, R.string.int_whatsapp_d, AppIcons.Chat),
         Source(R.string.int_email, R.string.status_phase8, R.string.int_email_d, Icons.Outlined.Email),
         Source(R.string.int_calendar, R.string.status_phase8, R.string.int_calendar_d, Icons.Outlined.DateRange),
         Source(R.string.int_docs, R.string.status_phase8, R.string.int_docs_d, Icons.Outlined.Share),
-        Source(R.string.int_lifeos, R.string.status_phase5, R.string.int_lifeos_d, Icons.AutoMirrored.Outlined.List),
+        Source(R.string.int_lifeos, R.string.status_planned, R.string.int_lifeos_d, Icons.AutoMirrored.Outlined.List),
     )
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
         item { Note(stringResource(R.string.int_note)) }

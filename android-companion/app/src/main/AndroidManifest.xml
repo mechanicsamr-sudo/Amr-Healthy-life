@@ -2,11 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- Network: to reach the AI provider.
-         Microphone (Phase 2): asked at the first mic tap, used only while the user
-         is talking to the character with the app on screen. No foreground service,
-         no background listening, no recording saved. -->
+         Microphone: voice chat (only while "Listening" is shown in the app) and
+         Listening mode (Phase 4), which runs only as a visible foreground service
+         the user starts, with a persistent notification and a Stop action.
+         Audio is never saved; only recognised text is stored, encrypted.
+         Notifications: the Listening notification and schedule reminders.
+         Wake lock: keeps transcription running with the screen off. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Android 11+ package visibility: find the phone's speech recognizer and TTS engine. -->
     <queries>
@@ -33,6 +40,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".ListeningService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <receiver
+            android:name=".ListeningSchedule$Receiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
